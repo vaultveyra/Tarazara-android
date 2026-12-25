@@ -17,7 +17,9 @@ concurrency:
 jobs:
   debug-build:
     name: Debug build and unit tests (unsigned)
-    runs-on: macos-14
+    runs-on: ubuntu-22.04
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -50,8 +52,8 @@ jobs:
         with:
           api-level: 35
           target: google_apis
-          arch: arm64-v8a
-          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           emulator-boot-timeout: 900
           disable-animations: true
           script: ./gradlew --no-daemon :app:connectedDebugAndroidTest
