@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ترازآرا</string>
+    <string name="brand_mark">ت</string>
+    <string name="brand_latin">TARAZARA</string>
+    <string name="welcome_eyebrow">مدیریت مالی، با نظم و اطمینان</string>
+    <string name="welcome_title">حسابداری دقیق، ساده و در دسترس</string>
+    <string name="welcome_description">ترازآرا برای مدیریت یکپارچه کسب‌وکار، ثبت شفاف رویدادهای مالی و دسترسی مطمئن به اطلاعات طراحی می‌شود.</string>
+    <string name="foundation_badge">نسخه پایه · در حال توسعه</string>
+    <string name="foundation_card_title">زیرساخت اولیه آماده است</string>
+    <string name="foundation_card_description">هویت بصری مشترک، ساختار چندزبانه و پایه رابط کاربری در حال پیاده‌سازی است. قابلیت‌های حسابداری پس از طراحی و آزمون هر ماژول اضافه می‌شوند.</string>
+    <string name="principles_title">اصول محصول</string>
+    <string name="principle_offline_title">آفلاین‌محور</string>
+    <string name="principle_offline_description">عملیات اصلی باید بدون وابستگی به اینترنت در دسترس باشند.</string>
+    <string name="principle_finance_title">دقت و ردیابی مالی</string>
+    <string name="principle_finance_description">هر مبلغ باید قابل محاسبه، آزمون و پیگیری تا سند منبع باشد.</string>
+    <string name="principle_language_title">فارسی و انگلیسی</string>
+    <string name="principle_language_description">تجربه فارسی راست‌چین و انگلیسی چپ‌چین از پایه در نظر گرفته می‌شود.</string>
+    <string name="foundation_footer">ترازآرا · زیرساخت اولیه رابط کاربری</string>
 </resources>
