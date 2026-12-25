@@ -56,16 +56,25 @@ private enum class CatalogFilter { ALL, PRODUCTS, SERVICES }
 fun TarazaraCatalogApp() {
     val catalogItems = remember { mutableStateListOf<CatalogItem>() }
     var showForm by rememberSaveable { mutableStateOf(false) }
+    var editingItemId by rememberSaveable { mutableStateOf<Long?>(null) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    val editingItem = catalogItems.firstOrNull { it.id == editingItemId }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { contentPadding ->
         if (showForm) {
             CatalogItemFormScreen(
                 modifier = Modifier.padding(contentPadding),
-                onBack = { showForm = false },
-                onSave = { item ->
-                    catalogItems.add(0, item)
+                initialItem = editingItem,
+                onBack = {
                     showForm = false
+                    editingItemId = null
+                },
+                onSave = { item ->
+                    val existingIndex = catalogItems.indexOfFirst { it.id == item.id }
+                    if (existingIndex >= 0) catalogItems[existingIndex] = item
+                    else catalogItems.add(0, item)
+                    showForm = false
+                    editingItemId = null
                 }
             )
         } else {
@@ -74,7 +83,14 @@ fun TarazaraCatalogApp() {
                 items = catalogItems,
                 searchQuery = searchQuery,
                 onSearchChange = { searchQuery = it },
-                onAddItem = { showForm = true }
+                onAddItem = {
+                    editingItemId = null
+                    showForm = true
+                },
+                onEditItem = { item ->
+                    editingItemId = item.id
+                    showForm = true
+                }
             )
         }
     }
@@ -86,7 +102,8 @@ private fun CatalogListScreen(
     items: List<CatalogItem>,
     searchQuery: String,
     onSearchChange: (String) -> Unit,
-    onAddItem: () -> Unit
+    onAddItem: () -> Unit,
+    onEditItem: (CatalogItem) -> Unit
 ) {
     var selectedFilter by rememberSaveable { mutableStateOf(CatalogFilter.ALL.name) }
     val filter = CatalogFilter.valueOf(selectedFilter)
@@ -190,7 +207,9 @@ private fun CatalogListScreen(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(visibleItems, key = { it.id }) { item -> CatalogItemCard(item) }
+                items(visibleItems, key = { it.id }) { item ->
+                    CatalogItemCard(item = item, onEdit = { onEditItem(item) })
+                }
                 item { Spacer(Modifier.height(10.dp)) }
             }
         }
@@ -269,7 +288,7 @@ private fun EmptyCatalogState(
 }
 
 @Composable
-private fun CatalogItemCard(item: CatalogItem) {
+private fun CatalogItemCard(item: CatalogItem, onEdit: () -> Unit) {
     TarazaraOutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -307,6 +326,9 @@ private fun CatalogItemCard(item: CatalogItem) {
                         color = MaterialTheme.colorScheme.onSurface)
                 }
             }
+            TarazaraSecondaryButton(onClick = onEdit) {
+                Text(stringResource(R.string.common_edit))
+            }
         }
     }
 }
@@ -314,20 +336,29 @@ private fun CatalogItemCard(item: CatalogItem) {
 @Composable
 private fun CatalogItemFormScreen(
     modifier: Modifier = Modifier,
+    initialItem: CatalogItem? = null,
     onBack: () -> Unit,
     onSave: (CatalogItem) -> Unit
 ) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var typeName by rememberSaveable { mutableStateOf(CatalogItemType.STOCK_TRACKED.name) }
-    var category by rememberSaveable { mutableStateOf("") }
-    var sku by rememberSaveable { mutableStateOf("") }
-    var barcode by rememberSaveable { mutableStateOf("") }
-    var unit by rememberSaveable { mutableStateOf("") }
-    var purchasePrice by rememberSaveable { mutableStateOf("") }
-    var salePrice by rememberSaveable { mutableStateOf("") }
-    var minimumStock by rememberSaveable { mutableStateOf("") }
-    var isActive by rememberSaveable { mutableStateOf(true) }
-    var submitted by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSaveable(initialItem?.id) { mutableStateOf(initialItem?.name.orEmpty()) }
+    var typeName by rememberSaveable(initialItem?.id) {
+        mutableStateOf((initialItem?.type ?: CatalogItemType.STOCK_TRACKED).name)
+    }
+    var category by rememberSaveable(initialItem?.id) { mutableStateOf(initialItem?.category.orEmpty()) }
+    var sku by rememberSaveable(initialItem?.id) { mutableStateOf(initialItem?.sku.orEmpty()) }
+    var barcode by rememberSaveable(initialItem?.id) { mutableStateOf(initialItem?.barcode.orEmpty()) }
+    var unit by rememberSaveable(initialItem?.id) { mutableStateOf(initialItem?.unit.orEmpty()) }
+    var purchasePrice by rememberSaveable(initialItem?.id) {
+        mutableStateOf(initialItem?.purchasePrice?.toString().orEmpty())
+    }
+    var salePrice by rememberSaveable(initialItem?.id) {
+        mutableStateOf(initialItem?.salePrice?.toString().orEmpty())
+    }
+    var minimumStock by rememberSaveable(initialItem?.id) {
+        mutableStateOf(initialItem?.minimumStockAlert?.toString().orEmpty())
+    }
+    var isActive by rememberSaveable(initialItem?.id) { mutableStateOf(initialItem?.isActive ?: true) }
+    var submitted by rememberSaveable(initialItem?.id) { mutableStateOf(false) }
 
     val type = CatalogItemType.valueOf(typeName)
     val draft = CatalogItemDraft(
@@ -352,7 +383,9 @@ private fun CatalogItemFormScreen(
                 Text(stringResource(R.string.item_form_eyebrow),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary)
-                Text(stringResource(R.string.item_form_title),
+                Text(
+                    if (initialItem == null) stringResource(R.string.item_form_title)
+                    else stringResource(R.string.item_form_edit_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
             }
@@ -475,7 +508,7 @@ private fun CatalogItemFormScreen(
                 if (errors.isEmpty() && salePrice.toLongOrNull() != null) {
                     onSave(
                         CatalogItem(
-                            id = System.currentTimeMillis(),
+                            id = initialItem?.id ?: System.currentTimeMillis(),
                             name = name.trim(),
                             type = type,
                             category = category.trim(),

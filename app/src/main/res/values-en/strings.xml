@@ -39,6 +39,8 @@
     <string name="catalog_session_notice">UI prototype: entries are temporary in this session and are not stored in a database yet.</string>
     <string name="item_form_eyebrow">Basic details and pricing</string>
     <string name="item_form_title">Create catalog item</string>
+    <string name="item_form_edit_title">Edit catalog item</string>
+    <string name="common_edit">Edit</string>
     <string name="item_type_heading">Item type</string>
     <string name="item_type_subtitle">Choose a type to show the relevant fields.</string>
     <string name="item_type_stock">Stock-tracked product</string>

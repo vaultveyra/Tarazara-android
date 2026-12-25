@@ -39,6 +39,8 @@
     <string name="catalog_session_notice">نسخه آزمایشی رابط: اطلاعات این نشست موقت است و هنوز در پایگاه داده ذخیره نمی‌شود.</string>
     <string name="item_form_eyebrow">اطلاعات پایه و قیمت‌گذاری</string>
     <string name="item_form_title">تعریف قلم جدید</string>
+    <string name="item_form_edit_title">ویرایش قلم</string>
+    <string name="common_edit">ویرایش</string>
     <string name="item_type_heading">نوع قلم</string>
     <string name="item_type_subtitle">نوع را انتخاب کن تا فیلدهای مرتبط نمایش داده شوند.</string>
     <string name="item_type_stock">کالای انبارشونده</string>
