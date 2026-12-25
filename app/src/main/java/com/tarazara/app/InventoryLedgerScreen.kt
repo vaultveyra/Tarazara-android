@@ -77,7 +77,7 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
     val currentStock by stockFlow.collectAsState(initial = 0L)
     val movements by movementFlow.collectAsState(initial = emptyList())
     val reversedMovementIds by reversedIdsFlow.collectAsState(initial = emptyList())
-    val reversedMovementIdSet = remember(reversedMovementIds) { reversedMovementIds.toSet() }
+    val reversedMovementIdSet = remember(reversedMovementIds) { reversedMovementIds.filterNotNull().toSet() }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var movementPendingReversal by remember { mutableStateOf<InventoryMovementEntity?>(null) }
