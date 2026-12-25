@@ -79,4 +79,37 @@
     <string name="catalog_duplicate_sku">This SKU is already assigned to another item.</string>
     <string name="catalog_duplicate_barcode">This barcode is already assigned to another item.</string>
     <string name="catalog_duplicate_sku_and_barcode">Both the SKU and barcode are already assigned to another item.</string>
+
+    <string name="home_catalog_tab">Catalog</string>
+    <string name="home_inventory_tab">Inventory</string>
+    <string name="inventory_eyebrow">Stock and movement management</string>
+    <string name="inventory_title">Inventory ledger</string>
+    <string name="inventory_subtitle">Stock is calculated from posted movements; do not edit the balance directly.</string>
+    <string name="inventory_empty_title">No stock-tracked items</string>
+    <string name="inventory_empty_hint">Create a stock-tracked item in the Catalog section first.</string>
+    <string name="inventory_current_stock">Current stock</string>
+    <string name="inventory_current_stock_hint">Balance calculated from the movement ledger</string>
+    <string name="inventory_change_item">Tap to choose another item</string>
+    <string name="inventory_new_movement">Record a movement</string>
+    <string name="inventory_new_movement_hint">Each entry is appended; previous records are never overwritten.</string>
+    <string name="inventory_movement_type">Movement type</string>
+    <string name="inventory_quantity">Quantity</string>
+    <string name="inventory_quantity_hint">For example: 2 or 1.250000</string>
+    <string name="inventory_note">Notes / reference</string>
+    <string name="inventory_save_movement">Post inventory movement</string>
+    <string name="inventory_history">Movement history</string>
+    <string name="inventory_history_hint">Latest 30 events for the selected item</string>
+    <string name="inventory_history_empty">No inventory movements have been recorded for this item.</string>
+    <string name="inventory_reversal">Reversal entry</string>
+    <string name="inventory_type_opening">Opening balance</string>
+    <string name="inventory_type_purchase">Purchase receipt</string>
+    <string name="inventory_type_sale">Sales issue</string>
+    <string name="inventory_type_customer_return">Customer return</string>
+    <string name="inventory_type_supplier_return">Return to supplier</string>
+    <string name="inventory_type_adjustment_in">Positive adjustment</string>
+    <string name="inventory_type_adjustment_out">Negative adjustment</string>
+    <string name="inventory_invalid_quantity">Enter a positive quantity with up to 6 decimal places.</string>
+    <string name="inventory_negative_stock">This movement would make stock negative and was not saved.</string>
+    <string name="inventory_saved">Inventory movement saved.</string>
+    <string name="inventory_save_failed">The movement could not be saved. Check the item and try again.</string>
 </resources>

@@ -79,4 +79,37 @@
     <string name="catalog_duplicate_sku">این کد کالا (SKU) قبلاً برای قلم دیگری ثبت شده است.</string>
     <string name="catalog_duplicate_barcode">این بارکد قبلاً برای قلم دیگری ثبت شده است.</string>
     <string name="catalog_duplicate_sku_and_barcode">کد کالا و بارکد واردشده قبلاً برای قلم دیگری ثبت شده‌اند.</string>
+
+    <string name="home_catalog_tab">کالاها</string>
+    <string name="home_inventory_tab">انبار</string>
+    <string name="inventory_eyebrow">مدیریت موجودی و گردش کالا</string>
+    <string name="inventory_title">دفتر انبار</string>
+    <string name="inventory_subtitle">موجودی از گردش‌های ثبت‌شده محاسبه می‌شود؛ مقدار موجودی را مستقیم ویرایش نکن.</string>
+    <string name="inventory_empty_title">کالای انبارشونده‌ای وجود ندارد</string>
+    <string name="inventory_empty_hint">ابتدا از بخش کالاها یک قلم با نوع «کالای انبارشونده» تعریف کن.</string>
+    <string name="inventory_current_stock">موجودی فعلی</string>
+    <string name="inventory_current_stock_hint">مانده محاسبه‌شده از دفتر گردش</string>
+    <string name="inventory_change_item">برای انتخاب کالای دیگر لمس کن</string>
+    <string name="inventory_new_movement">ثبت گردش جدید</string>
+    <string name="inventory_new_movement_hint">هر ثبت جدید به سوابق اضافه می‌شود و رکورد قبلی بازنویسی نمی‌شود.</string>
+    <string name="inventory_movement_type">نوع گردش</string>
+    <string name="inventory_quantity">مقدار</string>
+    <string name="inventory_quantity_hint">برای نمونه: 2 یا 1.250000</string>
+    <string name="inventory_note">توضیحات / مرجع</string>
+    <string name="inventory_save_movement">ثبت گردش انبار</string>
+    <string name="inventory_history">سوابق گردش</string>
+    <string name="inventory_history_hint">آخرین ۳۰ رویداد ثبت‌شده برای قلم انتخابی</string>
+    <string name="inventory_history_empty">هنوز گردش انباری برای این کالا ثبت نشده است.</string>
+    <string name="inventory_reversal">سند اصلاحی معکوس</string>
+    <string name="inventory_type_opening">موجودی افتتاحیه</string>
+    <string name="inventory_type_purchase">ورود از خرید</string>
+    <string name="inventory_type_sale">خروج از فروش</string>
+    <string name="inventory_type_customer_return">برگشت از مشتری</string>
+    <string name="inventory_type_supplier_return">برگشت به تأمین‌کننده</string>
+    <string name="inventory_type_adjustment_in">تعدیل افزایشی</string>
+    <string name="inventory_type_adjustment_out">تعدیل کاهشی</string>
+    <string name="inventory_invalid_quantity">مقدار معتبر و مثبت با حداکثر ۶ رقم اعشار وارد کن.</string>
+    <string name="inventory_negative_stock">این گردش باعث منفی شدن موجودی می‌شود و ثبت نشد.</string>
+    <string name="inventory_saved">گردش انبار با موفقیت ثبت شد.</string>
+    <string name="inventory_save_failed">ثبت گردش انجام نشد. اطلاعات کالا را بررسی و دوباره تلاش کن.</string>
 </resources>

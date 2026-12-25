@@ -1,0 +1,51 @@
+package com.tarazara.app
+
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+
+private enum class HomeSection { CATALOG, INVENTORY }
+
+@Composable
+fun TarazaraHomeApp() {
+    var selectedSection by rememberSaveable { mutableStateOf(HomeSection.CATALOG.name) }
+    var catalogFormOpen by rememberSaveable { mutableStateOf(false) }
+    val section = HomeSection.valueOf(selectedSection)
+
+    Scaffold(
+        bottomBar = {
+            if (!catalogFormOpen) {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = section == HomeSection.CATALOG,
+                        onClick = { selectedSection = HomeSection.CATALOG.name },
+                        icon = { Text("▦") },
+                        label = { Text(stringResource(R.string.home_catalog_tab)) }
+                    )
+                    NavigationBarItem(
+                        selected = section == HomeSection.INVENTORY,
+                        onClick = { selectedSection = HomeSection.INVENTORY.name },
+                        icon = { Text("⇄") },
+                        label = { Text(stringResource(R.string.home_inventory_tab)) }
+                    )
+                }
+            }
+        }
+    ) { contentPadding ->
+        when (section) {
+            HomeSection.CATALOG -> TarazaraCatalogApp(
+                onFormVisibilityChanged = { catalogFormOpen = it }
+            )
+            HomeSection.INVENTORY -> InventoryLedgerScreen(
+                modifier = androidx.compose.ui.Modifier.padding(contentPadding)
+            )
+        }
+    }
+}
