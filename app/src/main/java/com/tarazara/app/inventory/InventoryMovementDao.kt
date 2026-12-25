@@ -32,8 +32,8 @@ interface InventoryMovementDao {
     @Query("SELECT EXISTS(SELECT 1 FROM inventory_movements WHERE reversal_of_movement_id = :movementId)")
     suspend fun hasReversal(movementId: Long): Boolean
 
-    @Query("SELECT reversal_of_movement_id FROM inventory_movements WHERE catalog_item_id = :itemId AND reversal_of_movement_id IS NOT NULL")
-    fun observeReversedMovementIds(itemId: Long): Flow<List<Long?>>
+    @Query("SELECT COALESCE(reversal_of_movement_id, 0) FROM inventory_movements WHERE catalog_item_id = :itemId AND reversal_of_movement_id IS NOT NULL")
+    fun observeReversedMovementIds(itemId: Long): Flow<List<Long>>
 
     @Query("SELECT EXISTS(SELECT 1 FROM inventory_movements opening WHERE opening.catalog_item_id = :itemId AND opening.movement_type = 'OPENING_IN' AND opening.reversal_of_movement_id IS NULL AND NOT EXISTS(SELECT 1 FROM inventory_movements reversal WHERE reversal.reversal_of_movement_id = opening.id))")
     suspend fun hasUnreversedOpeningMovement(itemId: Long): Boolean
