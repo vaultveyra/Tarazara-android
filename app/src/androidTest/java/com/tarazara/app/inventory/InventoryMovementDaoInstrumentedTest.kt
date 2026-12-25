@@ -34,6 +34,7 @@ class InventoryMovementDaoInstrumentedTest {
         assertEquals(7_000_000L, dao.getStockMicros(1L))
         assertEquals(InventoryMovementReverseResult.SAVED, dao.reverseMovement(11L, 12L, 300L, "ابطال فروش", "tester"))
         assertEquals(10_000_000L, dao.getStockMicros(1L))
+        assertEquals(listOf(11L), dao.observeReversedMovementIds(1L).first())
         assertEquals(InventoryMovementReverseResult.ALREADY_REVERSED, dao.reverseMovement(11L, 13L, 400L, "تلاش تکراری"))
         val rows = dao.observeMovements(1L).first()
         assertEquals(3, rows.size)
