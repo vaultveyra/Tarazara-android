@@ -113,4 +113,13 @@
     <string name="inventory_saved">گردش انبار با موفقیت ثبت شد.</string>
     <string name="inventory_save_failed">ثبت گردش انجام نشد. اطلاعات کالا را بررسی و دوباره تلاش کن.</string>
     <string name="inventory_duplicate_opening">برای این کالا قبلاً موجودی افتتاحیه فعال ثبت شده است. ابتدا سند قبلی را به‌صورت معکوس اصلاح کن.</string>
+    <string name="inventory_reverse_action">ابطال</string>
+    <string name="inventory_already_reversed">قبلاً ابطال شده</string>
+    <string name="inventory_reverse_title">ابطال گردش انبار</string>
+    <string name="inventory_reverse_confirmation">این عملیات یک سند معکوس جدید ثبت می‌کند. گردش اصلی حذف یا ویرایش نمی‌شود. آیا ادامه می‌دهی؟</string>
+    <string name="inventory_reverse_confirm">تأیید و ثبت سند معکوس</string>
+    <string name="inventory_reversal_note">ابطال از دفتر انبار</string>
+    <string name="inventory_reversal_saved">سند معکوس با موفقیت ثبت شد.</string>
+    <string name="inventory_reversal_negative_stock">ابطال این گردش باعث منفی شدن موجودی می‌شود؛ عملیات انجام نشد.</string>
+    <string name="inventory_reversal_failed">ابطال گردش انجام نشد. ممکن است رکورد قبلاً اصلاح شده باشد.</string>
 </resources>
