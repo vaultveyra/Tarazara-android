@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tarazara</string>
+    <string name="brand_mark">T</string>
+    <string name="brand_latin">TARAZARA</string>
+    <string name="welcome_eyebrow">Financial management, with clarity and confidence</string>
+    <string name="welcome_title">Accounting that feels clear, simple, and accessible</string>
+    <string name="welcome_description">Tarazara is being designed to bring business management together, record financial activity transparently, and keep information within reach.</string>
+    <string name="foundation_badge">Foundation · In development</string>
+    <string name="foundation_card_title">The initial foundation is in place</string>
+    <string name="foundation_card_description">The shared visual identity, localization structure, and UI foundation are being implemented. Accounting capabilities will follow the design and testing of each module.</string>
+    <string name="principles_title">Product principles</string>
+    <string name="principle_offline_title">Offline-first</string>
+    <string name="principle_offline_description">Core operations are intended to remain available without an internet connection.</string>
+    <string name="principle_finance_title">Financial accuracy and traceability</string>
+    <string name="principle_finance_description">Every amount should be calculable, testable, and traceable to its source document.</string>
+    <string name="principle_language_title">Persian and English</string>
+    <string name="principle_language_description">Persian RTL and English LTR experiences are considered from the beginning.</string>
+    <string name="foundation_footer">Tarazara · Initial user-interface foundation</string>
+</resources>
