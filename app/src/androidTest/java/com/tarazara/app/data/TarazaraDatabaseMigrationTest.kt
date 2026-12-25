@@ -12,6 +12,7 @@ import com.tarazara.app.catalog.CatalogItemEntity
 import com.tarazara.app.catalog.CatalogOptionDao
 import com.tarazara.app.catalog.CatalogUnitEntity
 import com.tarazara.app.inventory.InventoryMovementType
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -62,13 +63,12 @@ class TarazaraDatabaseMigrationTest {
             .allowMainThreadQueries()
             .build()
         try {
-            val preserved = migrated.catalogItemDao().observeAll()
-            val stored = kotlinx.coroutines.flow.first(preserved).single()
+            val stored = migrated.catalogItemDao().observeAll().first().single()
             assertEquals(item.id, stored.id)
             assertEquals(item.name, stored.name)
             assertEquals(item.sku, stored.sku)
-            assertEquals(listOf("آزمایشی"), kotlinx.coroutines.flow.first(migrated.catalogOptionDao().observeCategories()))
-            assertEquals(listOf("عدد"), kotlinx.coroutines.flow.first(migrated.catalogOptionDao().observeUnits()))
+            assertEquals(listOf("آزمایشی"), migrated.catalogOptionDao().observeCategories().first())
+            assertEquals(listOf("عدد"), migrated.catalogOptionDao().observeUnits().first())
 
             assertEquals(0L, migrated.inventoryMovementDao().getStockMicros(item.id))
             assertEquals(
