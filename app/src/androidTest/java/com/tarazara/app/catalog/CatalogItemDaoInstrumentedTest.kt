@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.tarazara.app.data.TarazaraDatabase
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -41,9 +42,7 @@ class CatalogItemDaoInstrumentedTest {
             dao.upsertIfCodesAvailable(item(2L, "sku-01", name = "قلم دوم"))
         )
 
-        val rows = dao.observeAll().let { flow ->
-            kotlinx.coroutines.flow.first(flow)
-        }
+        val rows = dao.observeAll().first()
         assertEquals(1, rows.size)
         assertEquals("قلم اول", rows.single().name)
     }
@@ -63,7 +62,7 @@ class CatalogItemDaoInstrumentedTest {
         )
         assertEquals(CatalogSaveResult.SAVED, dao.upsertIfCodesAvailable(edited))
 
-        val rows = kotlinx.coroutines.flow.first(dao.observeAll())
+        val rows = dao.observeAll().first()
         assertEquals(1, rows.size)
         assertEquals("نام ویرایش‌شده", rows.single().name)
     }
