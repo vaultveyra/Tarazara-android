@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -41,6 +43,7 @@ import com.tarazara.app.catalog.CatalogItemEntity
 import com.tarazara.app.data.TarazaraDatabase
 import com.tarazara.app.inventory.InventoryMovementEntity
 import com.tarazara.app.inventory.InventoryMovementSaveResult
+import com.tarazara.app.inventory.InventoryMovementReverseResult
 import com.tarazara.app.inventory.InventoryMovementType
 import com.tarazara.app.inventory.effectiveSignedQuantity
 import com.tarazara.app.ui.components.TarazaraOutlinedCard
@@ -71,6 +74,7 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
     val movements by movementFlow.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    var movementPendingReversal by remember { mutableStateOf<InventoryMovementEntity?>(null) }
 
     var itemMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var typeMenuExpanded by rememberSaveable { mutableStateOf(false) }
@@ -310,19 +314,77 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
                                         )
                                     }
                                 }
-                                Text(
-                                    formatQuantityMicros(signed),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = if (signed >= 0L) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.error,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                                    Text(
+                                        formatQuantityMicros(signed),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = if (signed >= 0L) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.error,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    if (movement.reversalOfMovementId == null &&
+                                        movements.none { it.reversalOfMovementId == movement.id }
+                                    ) {
+                                        TextButton(
+                                            onClick = { movementPendingReversal = movement },
+                                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                                        ) {
+                                            Text(stringResource(R.string.inventory_reverse_action))
+                                        }
+                                    } else if (movement.reversalOfMovementId == null) {
+                                        Text(
+                                            stringResource(R.string.inventory_already_reversed),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    movementPendingReversal?.let { movement ->
+        AlertDialog(
+            onDismissRequest = { movementPendingReversal = null },
+            title = { Text(stringResource(R.string.inventory_reverse_title)) },
+            text = { Text(stringResource(R.string.inventory_reverse_confirmation)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        movementPendingReversal = null
+                        scope.launch {
+                            val result = runCatching {
+                                database.inventoryMovementDao().reverseMovement(
+                                    originalMovementId = movement.id,
+                                    reversalId = UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE,
+                                    occurredAtEpochMillis = System.currentTimeMillis(),
+                                    note = context.getString(R.string.inventory_reversal_note)
+                                )
+                            }.getOrNull()
+                            when (result) {
+                                InventoryMovementReverseResult.SAVED ->
+                                    snackbar.showSnackbar(context.getString(R.string.inventory_reversal_saved))
+                                InventoryMovementReverseResult.ALREADY_REVERSED ->
+                                    snackbar.showSnackbar(context.getString(R.string.inventory_already_reversed))
+                                InventoryMovementReverseResult.NEGATIVE_STOCK ->
+                                    snackbar.showSnackbar(context.getString(R.string.inventory_reversal_negative_stock))
+                                else ->
+                                    snackbar.showSnackbar(context.getString(R.string.inventory_reversal_failed))
+                            }
+                        }
+                    }
+                ) { Text(stringResource(R.string.inventory_reverse_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { movementPendingReversal = null }) {
+                    Text(stringResource(R.string.common_back))
+                }
+            }
+        )
     }
 }
 
