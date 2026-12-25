@@ -113,4 +113,13 @@
     <string name="inventory_saved">Inventory movement saved.</string>
     <string name="inventory_save_failed">The movement could not be saved. Check the item and try again.</string>
     <string name="inventory_duplicate_opening">An active opening balance already exists for this item. Reverse the previous entry before recording a replacement.</string>
+    <string name="inventory_reverse_action">Reverse</string>
+    <string name="inventory_already_reversed">Already reversed</string>
+    <string name="inventory_reverse_title">Reverse inventory movement</string>
+    <string name="inventory_reverse_confirmation">This action appends a new reversal entry. The original movement will not be edited or deleted. Continue?</string>
+    <string name="inventory_reverse_confirm">Confirm reversal</string>
+    <string name="inventory_reversal_note">Reversed from inventory ledger</string>
+    <string name="inventory_reversal_saved">Reversal entry saved successfully.</string>
+    <string name="inventory_reversal_negative_stock">Reversing this movement would make stock negative. No change was made.</string>
+    <string name="inventory_reversal_failed">The movement could not be reversed. It may already have been changed.</string>
 </resources>
