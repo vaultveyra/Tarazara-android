@@ -75,4 +75,5 @@
     <string name="validation_name_required">Enter an item name.</string>
     <string name="validation_sale_price_required">Enter a valid sale price.</string>
     <string name="catalog_save_failed">The item could not be saved. Please try again.</string>
+    <string name="catalog_option_hint">Type a new value; it will be suggested after saving the item.</string>
 </resources>

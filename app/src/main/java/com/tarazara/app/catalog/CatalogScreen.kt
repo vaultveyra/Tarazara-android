@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -65,9 +67,14 @@ private enum class CatalogFilter { ALL, PRODUCTS, SERVICES }
 fun TarazaraCatalogApp() {
     val context = LocalContext.current
     val repository = remember(context) {
-        CatalogRepository(TarazaraDatabase.getInstance(context).catalogItemDao())
+        CatalogRepository(
+            TarazaraDatabase.getInstance(context).catalogItemDao(),
+            TarazaraDatabase.getInstance(context).catalogOptionDao()
+        )
     }
     val catalogItems by repository.observeItems().collectAsState(initial = emptyList())
+    val categories by repository.observeCategories().collectAsState(initial = emptyList())
+    val units by repository.observeUnits().collectAsState(initial = emptyList())
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var showForm by rememberSaveable { mutableStateOf(false) }
@@ -83,6 +90,8 @@ fun TarazaraCatalogApp() {
             CatalogItemFormScreen(
                 modifier = Modifier.padding(contentPadding),
                 initialItem = editingItem,
+                categories = categories,
+                units = units,
                 onBack = {
                     showForm = false
                     editingItemId = null
@@ -362,6 +371,8 @@ private fun CatalogItemCard(item: CatalogItem, onEdit: () -> Unit) {
 private fun CatalogItemFormScreen(
     modifier: Modifier = Modifier,
     initialItem: CatalogItem? = null,
+    categories: List<String> = emptyList(),
+    units: List<String> = emptyList(),
     onBack: () -> Unit,
     onSave: (CatalogItem) -> Unit
 ) {
@@ -454,18 +465,24 @@ private fun CatalogItemFormScreen(
                         label = { Text(stringResource(R.string.item_name_required)) },
                         supportingText = if (nameError) ({ Text(stringResource(R.string.validation_name_required)) }) else null
                     )
-                    OutlinedTextField(
-                        value = category, onValueChange = { category = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text(stringResource(R.string.item_category)) }
+                    CatalogOptionField(
+                        value = category,
+                        onValueChange = { category = it },
+                        label = stringResource(R.string.item_category),
+                        options = categories,
+                        modifier = Modifier.fillMaxWidth()
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(value = sku, onValueChange = { sku = it },
                             modifier = Modifier.weight(1f), singleLine = true,
                             label = { Text(stringResource(R.string.item_sku)) })
-                        OutlinedTextField(value = unit, onValueChange = { unit = it },
-                            modifier = Modifier.weight(1f), singleLine = true,
-                            label = { Text(stringResource(R.string.item_unit)) })
+                        CatalogOptionField(
+                            value = unit,
+                            onValueChange = { unit = it },
+                            label = stringResource(R.string.item_unit),
+                            options = units,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                     OutlinedTextField(
                         value = barcode, onValueChange = { barcode = it },
@@ -595,6 +612,52 @@ private fun TypeChoice(
                 Text(description, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+}
+
+
+@Composable
+private fun CatalogOptionField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    options: List<String>,
+    modifier: Modifier = Modifier
+) {
+    var expanded by rememberSaveable(label) { mutableStateOf(false) }
+    Box(modifier) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = {
+                onValueChange(it)
+                expanded = true
+            },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text(label) },
+            trailingIcon = {
+                Text(
+                    text = "⌄",
+                    modifier = Modifier.clickable { expanded = !expanded }.padding(8.dp),
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        )
+        DropdownMenu(
+            expanded = expanded && options.isNotEmpty(),
+            onDismissRequest = { expanded = false }
+        ) {
+            options.filter { it.contains(value, ignoreCase = true) || value.isBlank() }
+                .forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option) },
+                        onClick = {
+                            onValueChange(option)
+                            expanded = false
+                        }
+                    )
+                }
         }
     }
 }

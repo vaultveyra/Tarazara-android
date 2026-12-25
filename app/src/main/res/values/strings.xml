@@ -75,4 +75,5 @@
     <string name="validation_name_required">نام قلم را وارد کن.</string>
     <string name="validation_sale_price_required">قیمت فروش معتبر را وارد کن.</string>
     <string name="catalog_save_failed">ذخیره اطلاعات انجام نشد. دوباره تلاش کن.</string>
+    <string name="catalog_option_hint">می‌توانی مورد تازه بنویسی؛ پس از ذخیره به پیشنهادها اضافه می‌شود.</string>
 </resources>
