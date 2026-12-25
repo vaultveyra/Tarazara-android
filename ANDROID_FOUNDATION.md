@@ -1,9 +1,10 @@
 # زیرساخت اولیه Android — ترازآرا
 
-**وضعیت:** اسکلت Android و پایه اولیه رابط کاربری در شاخه کاری پیاده‌سازی شده‌اند.
-**شاخه کاری:** `feature/android-foundation`
-**آخرین CI موفق پیش از تغییرات UI:** https://github.com/VaultVeyra/Tarazara-android/actions/runs/51805744804
-**Commit آن CI:** `2cb9a5ddde579fbfe30dbc1cc21d7af22b1ac8f3`
+**وضعیت:** اسکلت Android، پایه UI، کامپوننت‌های مشترک و ورودی مبلغ صحیح پیاده‌سازی شده‌اند؛ نیازمند آزمون دستگاه و بازبینی بصری.
+**شاخه کاری:** \`feature/android-foundation\`
+**آخرین CI موفق:** https://github.com/VaultVeyra/Tarazara-android/actions/runs/51812000390
+**CI مربوط به Pull Request:** https://github.com/VaultVeyra/Tarazara-android/actions/runs/51812005099
+**Commit تأییدشده:** \`e1c5426435813d6923bf1ca51cfbac81664db51f\`
 
 ## تصمیم‌های فنی اولیه
 - زبان: Kotlin
@@ -16,24 +17,29 @@
 - امضای انتشار: پیکربندی نشده؛ Build آزمایشی Debug بدون Secret است.
 
 ## ساختار و اجزای پایه
-- `app/`: ماژول Android اولیه
-- `MainActivity.kt`: صفحه پایه معرفی محصول
-- `TarazaraTheme.kt`: توکن‌های رنگ، تم روشن/تاریک، تایپوگرافی و جهت RTL/LTR
-- `res/values/strings.xml`: منابع فارسی
-- `res/values-en/strings.xml`: منابع انگلیسی
-- `res/xml/locales_config.xml`: فهرست زبان‌های برنامه
-- `.github/workflows/android-ci.yml`: Build آزمایشی بدون امضا
-- `gradlew`، `gradlew.bat` و `gradle/wrapper/`: Wrapper رسمی
+- \`app/\`: ماژول Android اولیه
+- \`MainActivity.kt\`: صفحه پایه معرفی محصول
+- \`TarazaraTheme.kt\`: توکن‌های رنگ، تم روشن/تاریک، تایپوگرافی و جهت RTL/LTR
+- \`ui/components/TarazaraComponents.kt\`: دکمه‌ها، کارت، عنوان بخش و نشان وضعیت
+- \`ui/components/TarazaraAmountField.kt\`: ورودی مبلغ صحیح با رقم‌های فارسی/عربی‌هندی/لاتین و مقدار canonical لاتین
+- \`app/src/test/.../AmountInputTest.kt\`: پنج آزمون واحد منطق نرمال‌سازی و تبدیل مبلغ
+- \`res/values/strings.xml\`: منابع فارسی
+- \`res/values-en/strings.xml\`: منابع انگلیسی
+- \`res/xml/locales_config.xml\`: فهرست زبان‌های برنامه
+- \`.github/workflows/android-ci.yml\`: تست واحد و Build آزمایشی بدون امضا
+- \`gradlew\`، \`gradlew.bat\` و \`gradle/wrapper/\`: Wrapper رسمی
 
-## ساخت محلی
+## ساخت و آزمون محلی
 پس از نصب Android Studio، Android SDK API 36 و JDK 17:
-```bash
-./gradlew --no-daemon :app:assembleDebug
-```
+\`\`\`bash
+./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+\`\`\`
 
 ## شواهد و حدود تأیید
-- CI مبتنی بر Wrapper با موفقیت اجرا شده است؛ آخرین اجرای موفق پیش از تغییرات UI در Commit `2cb9a5d` بود.
-- تغییرات تازه UI باید در اجرای بعدی CI کامپایل و بسته‌بندی شوند؛ تا آن زمان این کد تأییدشده محسوب نمی‌شود.
-- Build موفق فقط کامپایل و بسته‌بندی APK را تأیید می‌کند؛ نصب، اجرای واقعی، آزمون رابط، آزمون مالی و آزمون دستگاه فیزیکی جداگانه لازم‌اند.
+- اجرای Push CI با شناسه \`51812000390\` و اجرای PR CI با شناسه \`51812005099\` هر دو موفق شدند.
+- هر دو Job مرحله تست واحد و ساخت APK و بارگذاری APK را با موفقیت گذراندند.
+- Artifact با نام \`tarazara-debug\` و شناسه \`17858327703\` ایجاد شد؛ اندازه ZIP برابر 11,234,168 بایت و اندازه APK داخلی 11,703,569 بایت است.
+- پنج آزمون واحد ورودی مبلغ در CI اجرا شدند؛ CI سبز، نصب و اجرای واقعی روی دستگاه، آزمون UI، صحت محاسبات مالی یا آمادگی انتشار را اثبات نمی‌کند.
+- ورودی مبلغ فعلی فقط مبلغ صحیح غیرمنفی را پشتیبانی می‌کند؛ اعشار، ارزهای متعدد، قالب‌بندی هزارگان هنگام تایپ و منطق مالیاتی خارج از دامنه آن هستند.
 - فونت فارسی اختصاصی، انتخاب زبان درون برنامه، Room، Hilt، WorkManager، DataStore، معماری داده و منطق حسابداری هنوز اضافه نشده‌اند.
 - کلید امضا و چهار GitHub Actions Secret عمداً ساخته یا استفاده نشده‌اند.
