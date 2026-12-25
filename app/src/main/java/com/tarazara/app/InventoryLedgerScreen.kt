@@ -251,6 +251,8 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
                                             snackbar.showSnackbar(context.getString(R.string.inventory_negative_stock))
                                         InventoryMovementSaveResult.INVALID_QUANTITY ->
                                             snackbar.showSnackbar(context.getString(R.string.inventory_invalid_quantity))
+                                        InventoryMovementSaveResult.DUPLICATE_OPENING ->
+                                            snackbar.showSnackbar(context.getString(R.string.inventory_duplicate_opening))
                                         else -> snackbar.showSnackbar(context.getString(R.string.inventory_save_failed))
                                     }
                                 }

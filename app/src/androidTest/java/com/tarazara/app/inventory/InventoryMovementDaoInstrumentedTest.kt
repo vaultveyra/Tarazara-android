@@ -42,6 +42,33 @@ class InventoryMovementDaoInstrumentedTest {
         assertEquals(InventoryMovementType.SALE_OUT.name, reversal.movementType)
     }
 
+
+    @Test fun onlyOneUnreversedOpeningMovementIsAllowedPerItem() = runBlocking {
+        database.catalogItemDao().upsert(item(4L))
+        assertEquals(
+            InventoryMovementSaveResult.SAVED,
+            dao.recordMovement(movement(40L, 4L, InventoryMovementType.OPENING_IN, 5_000_000L))
+        )
+        assertEquals(
+            InventoryMovementSaveResult.DUPLICATE_OPENING,
+            dao.recordMovement(movement(41L, 4L, InventoryMovementType.OPENING_IN, 9_000_000L))
+        )
+        assertEquals(
+            InventoryMovementSaveResult.SAVED,
+            dao.recordMovement(movement(42L, 4L, InventoryMovementType.PURCHASE_IN, 2_000_000L))
+        )
+        assertEquals(
+            InventoryMovementReverseResult.SAVED,
+            dao.reverseMovement(40L, 43L, 500L, "ابطال افتتاحیه")
+        )
+        assertEquals(2_000_000L, dao.getStockMicros(4L))
+        assertEquals(
+            InventoryMovementSaveResult.SAVED,
+            dao.recordMovement(movement(44L, 4L, InventoryMovementType.OPENING_IN, 10_000_000L))
+        )
+        assertEquals(12_000_000L, dao.getStockMicros(4L))
+    }
+
     @Test fun outboundCannotCreateNegativeStock() = runBlocking {
         database.catalogItemDao().upsert(item(2L))
         assertEquals(InventoryMovementSaveResult.NEGATIVE_STOCK, dao.recordMovement(movement(20L, 2L, InventoryMovementType.SALE_OUT, 1_000_000L)))

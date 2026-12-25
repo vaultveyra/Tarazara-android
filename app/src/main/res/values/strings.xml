@@ -112,4 +112,5 @@
     <string name="inventory_negative_stock">این گردش باعث منفی شدن موجودی می‌شود و ثبت نشد.</string>
     <string name="inventory_saved">گردش انبار با موفقیت ثبت شد.</string>
     <string name="inventory_save_failed">ثبت گردش انجام نشد. اطلاعات کالا را بررسی و دوباره تلاش کن.</string>
+    <string name="inventory_duplicate_opening">برای این کالا قبلاً موجودی افتتاحیه فعال ثبت شده است. ابتدا سند قبلی را به‌صورت معکوس اصلاح کن.</string>
 </resources>

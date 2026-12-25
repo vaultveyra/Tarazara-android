@@ -112,4 +112,5 @@
     <string name="inventory_negative_stock">This movement would make stock negative and was not saved.</string>
     <string name="inventory_saved">Inventory movement saved.</string>
     <string name="inventory_save_failed">The movement could not be saved. Check the item and try again.</string>
+    <string name="inventory_duplicate_opening">An active opening balance already exists for this item. Reverse the previous entry before recording a replacement.</string>
 </resources>
