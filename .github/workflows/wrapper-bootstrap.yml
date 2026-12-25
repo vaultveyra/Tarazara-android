@@ -7,7 +7,7 @@ on:
       - ".github/workflows/wrapper-bootstrap.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   generate-wrapper:
@@ -39,13 +39,14 @@ jobs:
         run: |
           echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
 
-      - name: Upload generated Wrapper files
-        uses: actions/upload-artifact@v4
-        with:
-          name: tarazara-gradle-wrapper
-          path: |
-            gradlew
-            gradlew.bat
-            gradle/wrapper/gradle-wrapper.jar
-            gradle/wrapper/gradle-wrapper.properties
-          if-no-files-found: error
+      - name: Commit verified Wrapper files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradlew gradlew.bat gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
+          if git diff --cached --quiet; then
+            echo "Gradle Wrapper files are already up to date."
+          else
+            git commit -m "build: add verified Gradle Wrapper"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
