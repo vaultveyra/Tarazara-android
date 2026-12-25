@@ -48,5 +48,17 @@ jobs:
             echo "Gradle Wrapper files are already up to date."
           else
             git commit -m "build: add verified Gradle Wrapper"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            # The branch may have advanced while this workflow was running.
+            # Rebase generated files onto its latest tip before pushing.
+            for attempt in 1 2 3; do
+              git fetch origin "$GITHUB_REF_NAME"
+              git rebase "origin/$GITHUB_REF_NAME"
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+                exit 0
+              fi
+              echo "Push raced with another update; retrying (attempt $attempt)."
+              sleep 2
+            done
+            echo "Unable to push verified Wrapper after 3 attempts."
+            exit 1
           fi
