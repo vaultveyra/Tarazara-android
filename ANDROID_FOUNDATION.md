@@ -1,6 +1,6 @@
 # زیرساخت اولیه Android — ترازآرا
 
-**وضعیت:** اسکلت اولیه با موفقیت در GitHub Actions ساخته شد. اجرای Debug build (unsigned) روی JDK 17 و Android API 36 با نتیجه `success` پایان یافت و Artifact با نام `tarazara-debug` بارگذاری شد. این نتیجه فقط Build خودکار را تأیید می‌کند؛ نصب روی دستگاه واقعی و آزمون عملکردی هنوز انجام نشده است.
+**وضعیت:** اسکلت اولیه در CI ساخته شده است. Gradle Wrapper رسمی نسخه 9.6.0 در Commit `777ceef01570219508c778b102f9347925cd3b7b` به شاخه کاری اضافه شده و checksum فایل JAR و توزیع Gradle در فرایند تولید کنترل شده است. CI مبتنی بر Wrapper در انتظار اجرای موفق روی همین Commit است؛ موفقیت Build با Wrapper هنوز تأیید نشده است. Buildهای موفق قبلی با نصب مستقیم Gradle انجام شده‌اند. نصب روی دستگاه واقعی و آزمون عملکردی نیز هنوز انجام نشده‌اند.
 **شاخه کاری:** `feature/android-foundation`
 
 ## تصمیم‌های فنی اولیه
@@ -18,17 +18,19 @@
 - `app/src/main/java/com/tarazara/app`: نقطه ورود Compose
 - `.github/workflows/android-ci.yml`: Build آزمایشی بدون امضا
 - `settings.gradle.kts` و `build.gradle.kts`: تنظیمات Gradle
+- `gradlew`، `gradlew.bat` و `gradle/wrapper/`: Gradle Wrapper رسمی 9.6.0 با checksum توزیع ثابت‌شده
 
 ## اجرای محلی
 پس از نصب Android Studio و Android SDK سازگار با API 36 و JDK 17:
 ```bash
-gradle :app:assembleDebug
+./gradlew --no-daemon :app:assembleDebug
 ```
 
-این مخزن هنوز Gradle Wrapper ندارد؛ در گام بعدی Wrapper رسمی تولید و Commit می‌شود. CI در حال حاضر از Gradle 9.6.0 استفاده می‌کند؛ Wrapper رسمی در گام بعدی اضافه می‌شود.
+برای ساخت محلی از Gradle Wrapper ثبت‌شده در مخزن استفاده کنید تا نسخه Gradle بین توسعه‌دهندگان و CI یکسان باشد. پیش از اجرا، JDK 17 و Android SDK API 36 نصب باشند.
 
 ## محدودیت‌های این مرحله
 - صفحه فعلی صرفاً نقطه ورود فنی است، نه طراحی نهایی داشبورد.
 - Room، Hilt، WorkManager، DataStore، چندزبانه‌سازی و منطق حسابداری هنوز اضافه نشده‌اند.
-- Build خودکار Debug در CI موفق است؛ با این حال این موضوع به معنی تأیید معماری نهایی، آزمون روی دستگاه واقعی یا آماده‌بودن برای انتشار نیست.
+- Buildهای قبلی Debug در CI موفق بوده‌اند، اما با Wrapper جدید هنوز اجرای موفق CI ثبت نشده است.
+- موفقیت Build به معنی تأیید معماری نهایی، آزمون روی دستگاه واقعی یا آماده‌بودن برای انتشار نیست.
 - کلید امضا و چهار GitHub Actions Secret عمداً ساخته یا استفاده نشده‌اند.
