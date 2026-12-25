@@ -56,12 +56,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           emulator-boot-timeout: 900
           disable-animations: true
-          script: |
-            ./gradlew --no-daemon :app:connectedDebugAndroidTest || {
-              mkdir -p app/build/reports/androidTests/connected/debug
-              adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/logcat.txt || true
-              exit 1
-            }
+          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest
 
       - name: Upload Android instrumentation diagnostics
         if: always()
