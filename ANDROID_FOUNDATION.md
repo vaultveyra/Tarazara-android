@@ -1,6 +1,6 @@
 # زیرساخت اولیه Android — ترازآرا
 
-**وضعیت:** اسکلت اولیه؛ Build اولیه در CI با نسخه ناموجود AGP شکست خورد؛ نسخه‌ها اصلاح شده و منتظر اجرای مجدد CI است.
+**وضعیت:** اسکلت اولیه؛ اجرای CI تا مرحله نصب SDK پیش رفته است. بسته نامعتبر API 37 شناسایی شد و تنظیمات موقت Build به API 36 پایدار تغییر کرده؛ نتیجه Build نهایی هنوز تأیید نشده است.
 **شاخه کاری:** `feature/android-foundation`
 
 ## تصمیم‌های فنی اولیه
@@ -9,7 +9,7 @@
 - ساخت: Gradle Kotlin DSL
 - معماری هدف: Clean Architecture + MVVM؛ ماژول‌بندی تدریجی پس از تثبیت قراردادهای دامنه
 - حداقل Android فعلی: API 23 به‌صورت موقت؛ پیش از انتشار با ماتریس دستگاه‌ها بازبینی می‌شود.
-- compile/target SDK: API 37
+- compile/target SDK فعلی: API 36؛ پس از تثبیت پشتیبانی SDK و CI قابل ارتقاء است.
 - JDK: 17
 - امضای انتشار: فعلاً پیکربندی نشده؛ این شاخه فقط Build آزمایشی Debug بدون Secret دارد.
 
@@ -20,7 +20,7 @@
 - `settings.gradle.kts` و `build.gradle.kts`: تنظیمات Gradle
 
 ## اجرای محلی
-پس از نصب Android Studio و Android SDK سازگار با API 37 و JDK 17:
+پس از نصب Android Studio و Android SDK سازگار با API 36 و JDK 17:
 ```bash
 gradle :app:assembleDebug
 ```
