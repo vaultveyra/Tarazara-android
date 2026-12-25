@@ -11,51 +11,53 @@ import com.tarazara.app.catalog.CatalogItemEntity
 import com.tarazara.app.catalog.CatalogOptionDao
 import com.tarazara.app.catalog.CatalogCategoryEntity
 import com.tarazara.app.catalog.CatalogUnitEntity
+import com.tarazara.app.inventory.InventoryMovementDao
+import com.tarazara.app.inventory.InventoryMovementEntity
 
 @Database(
-    entities = [CatalogItemEntity::class, CatalogCategoryEntity::class, CatalogUnitEntity::class],
-    version = 2,
+    entities = [CatalogItemEntity::class, CatalogCategoryEntity::class, CatalogUnitEntity::class, InventoryMovementEntity::class],
+    version = 3,
     exportSchema = true
 )
 abstract class TarazaraDatabase : RoomDatabase() {
     abstract fun catalogItemDao(): CatalogItemDao
     abstract fun catalogOptionDao(): CatalogOptionDao
+    abstract fun inventoryMovementDao(): InventoryMovementDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    "CREATE TABLE IF NOT EXISTS catalog_categories (" +
-                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
-                        "name TEXT NOT NULL)"
-                )
-                db.execSQL(
-                    "CREATE UNIQUE INDEX IF NOT EXISTS index_catalog_categories_name " +
-                        "ON catalog_categories(name)"
-                )
-                db.execSQL(
-                    "CREATE TABLE IF NOT EXISTS catalog_units (" +
-                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
-                        "name TEXT NOT NULL)"
-                )
-                db.execSQL(
-                    "CREATE UNIQUE INDEX IF NOT EXISTS index_catalog_units_name " +
-                        "ON catalog_units(name)"
-                )
+                db.execSQL("CREATE TABLE IF NOT EXISTS catalog_categories (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_catalog_categories_name ON catalog_categories(name)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS catalog_units (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_catalog_units_name ON catalog_units(name)")
             }
         }
 
-        @Volatile
-        private var instance: TarazaraDatabase? = null
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS inventory_movements (" +
+                        "id INTEGER NOT NULL PRIMARY KEY, catalog_item_id INTEGER NOT NULL, " +
+                        "movement_type TEXT NOT NULL, quantity_micros INTEGER NOT NULL, " +
+                        "occurred_at_epoch_millis INTEGER NOT NULL, source_document_type TEXT, " +
+                        "source_document_id INTEGER, note TEXT NOT NULL, created_by TEXT, " +
+                        "reversal_of_movement_id INTEGER, " +
+                        "FOREIGN KEY(catalog_item_id) REFERENCES catalog_items(id) ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                        "FOREIGN KEY(reversal_of_movement_id) REFERENCES inventory_movements(id) ON UPDATE NO ACTION ON DELETE RESTRICT)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_inventory_movements_catalog_item_id_occurred_at_epoch_millis ON inventory_movements(catalog_item_id, occurred_at_epoch_millis)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_inventory_movements_reversal_of_movement_id ON inventory_movements(reversal_of_movement_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_inventory_movements_source_document_type_source_document_id ON inventory_movements(source_document_type, source_document_id)")
+            }
+        }
+
+        @Volatile private var instance: TarazaraDatabase? = null
 
         fun getInstance(context: Context): TarazaraDatabase =
             instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    TarazaraDatabase::class.java,
-                    "tarazara.db"
-                )
-                    .addMigrations(MIGRATION_1_2)
+                instance ?: Room.databaseBuilder(context.applicationContext, TarazaraDatabase::class.java, "tarazara.db")
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }
