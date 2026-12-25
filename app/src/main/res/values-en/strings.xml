@@ -76,4 +76,7 @@
     <string name="validation_sale_price_required">Enter a valid sale price.</string>
     <string name="catalog_save_failed">The item could not be saved. Please try again.</string>
     <string name="catalog_option_hint">Type a new value; it will be suggested after saving the item.</string>
+    <string name="catalog_duplicate_sku">This SKU is already assigned to another item.</string>
+    <string name="catalog_duplicate_barcode">This barcode is already assigned to another item.</string>
+    <string name="catalog_duplicate_sku_and_barcode">Both the SKU and barcode are already assigned to another item.</string>
 </resources>

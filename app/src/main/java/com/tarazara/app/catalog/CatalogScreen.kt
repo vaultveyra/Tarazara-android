@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.tarazara.app.catalog.CatalogItem
 import com.tarazara.app.catalog.CatalogItemDraft
 import com.tarazara.app.catalog.CatalogItemType
+import com.tarazara.app.catalog.CatalogSaveResult
 import com.tarazara.app.catalog.validateCatalogItemDraft
 import com.tarazara.app.catalog.CatalogRepository
 import com.tarazara.app.data.TarazaraDatabase
@@ -99,9 +100,21 @@ fun TarazaraCatalogApp() {
                 onSave = { item ->
                     coroutineScope.launch {
                         try {
-                            repository.save(item)
-                            showForm = false
-                            editingItemId = null
+                            when (repository.save(item)) {
+                                CatalogSaveResult.SAVED -> {
+                                    showForm = false
+                                    editingItemId = null
+                                }
+                                CatalogSaveResult.DUPLICATE_SKU -> snackbarHostState.showSnackbar(
+                                    context.getString(R.string.catalog_duplicate_sku)
+                                )
+                                CatalogSaveResult.DUPLICATE_BARCODE -> snackbarHostState.showSnackbar(
+                                    context.getString(R.string.catalog_duplicate_barcode)
+                                )
+                                CatalogSaveResult.DUPLICATE_SKU_AND_BARCODE -> snackbarHostState.showSnackbar(
+                                    context.getString(R.string.catalog_duplicate_sku_and_barcode)
+                                )
+                            }
                         } catch (error: Exception) {
                             if (error is CancellationException) throw error
                             snackbarHostState.showSnackbar(

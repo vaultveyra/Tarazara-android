@@ -1,5 +1,7 @@
 package com.tarazara.app.catalog
 
+import java.util.Locale
+
 enum class CatalogItemType {
     STOCK_TRACKED,
     NON_STOCK,
@@ -42,6 +44,28 @@ enum class CatalogValidationError {
     INVENTORY_THRESHOLD_NOT_ALLOWED
 }
 
+enum class CatalogSaveResult {
+    SAVED,
+    DUPLICATE_SKU,
+    DUPLICATE_BARCODE,
+    DUPLICATE_SKU_AND_BARCODE
+}
+
+fun normalizeCatalogSku(value: String): String =
+    value.trim().uppercase(Locale.ROOT)
+
+fun normalizeCatalogBarcode(value: String): String = value.trim()
+
+fun catalogSaveResult(
+    hasDuplicateSku: Boolean,
+    hasDuplicateBarcode: Boolean
+): CatalogSaveResult = when {
+    hasDuplicateSku && hasDuplicateBarcode -> CatalogSaveResult.DUPLICATE_SKU_AND_BARCODE
+    hasDuplicateSku -> CatalogSaveResult.DUPLICATE_SKU
+    hasDuplicateBarcode -> CatalogSaveResult.DUPLICATE_BARCODE
+    else -> CatalogSaveResult.SAVED
+}
+
 fun validateCatalogItemDraft(draft: CatalogItemDraft): Set<CatalogValidationError> {
     val errors = linkedSetOf<CatalogValidationError>()
     if (draft.name.isBlank()) errors += CatalogValidationError.NAME_REQUIRED
@@ -58,7 +82,6 @@ fun validateCatalogItemDraft(draft: CatalogItemDraft): Set<CatalogValidationErro
     }
     return errors
 }
-
 
 /**
  * Returns a new catalog list with the same ID replaced, or the new item

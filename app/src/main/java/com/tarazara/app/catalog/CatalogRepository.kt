@@ -14,11 +14,20 @@ class CatalogRepository(
 
     fun observeUnits(): Flow<List<String>> = optionDao.observeUnits()
 
-    suspend fun save(item: CatalogItem) {
+    suspend fun save(item: CatalogItem): CatalogSaveResult {
         val category = normalizeCatalogOptionName(item.category)
         val unit = normalizeCatalogOptionName(item.unit)
-        if (category.isNotEmpty()) optionDao.insertCategory(category)
-        if (unit.isNotEmpty()) optionDao.insertUnit(unit)
-        dao.upsert(item.copy(category = category, unit = unit).toEntity())
+        val normalizedItem = item.copy(
+            category = category,
+            unit = unit,
+            sku = normalizeCatalogSku(item.sku),
+            barcode = normalizeCatalogBarcode(item.barcode)
+        )
+        val result = dao.upsertIfCodesAvailable(normalizedItem.toEntity())
+        if (result == CatalogSaveResult.SAVED) {
+            if (category.isNotEmpty()) optionDao.insertCategory(category)
+            if (unit.isNotEmpty()) optionDao.insertUnit(unit)
+        }
+        return result
     }
 }

@@ -76,4 +76,7 @@
     <string name="validation_sale_price_required">قیمت فروش معتبر را وارد کن.</string>
     <string name="catalog_save_failed">ذخیره اطلاعات انجام نشد. دوباره تلاش کن.</string>
     <string name="catalog_option_hint">می‌توانی مورد تازه بنویسی؛ پس از ذخیره به پیشنهادها اضافه می‌شود.</string>
+    <string name="catalog_duplicate_sku">این کد کالا (SKU) قبلاً برای قلم دیگری ثبت شده است.</string>
+    <string name="catalog_duplicate_barcode">این بارکد قبلاً برای قلم دیگری ثبت شده است.</string>
+    <string name="catalog_duplicate_sku_and_barcode">کد کالا و بارکد واردشده قبلاً برای قلم دیگری ثبت شده‌اند.</string>
 </resources>
