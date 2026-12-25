@@ -513,7 +513,7 @@ private fun CatalogItemFormScreen(
                 if (errors.isEmpty() && salePrice.toLongOrNull() != null) {
                     onSave(
                         CatalogItem(
-                            id = initialItem?.id ?: System.currentTimeMillis(),
+                            id = initialItem?.id ?: (UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE),
                             name = name.trim(),
                             type = type,
                             category = category.trim(),

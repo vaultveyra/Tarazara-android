@@ -36,7 +36,7 @@
     <string name="catalog_empty_title">No items yet</string>
     <string name="catalog_empty_hint">Create the first product or service for your business.</string>
     <string name="catalog_add_first">Create first item</string>
-    <string name="catalog_session_notice">UI prototype: entries are temporary in this session and are not stored in a database yet.</string>
+    <string name="catalog_session_notice">Catalog items are stored locally on this device.</string>
     <string name="item_form_eyebrow">Basic details and pricing</string>
     <string name="item_form_title">Create catalog item</string>
     <string name="item_form_edit_title">Edit catalog item</string>
@@ -67,11 +67,12 @@
     <string name="item_inventory_ledger_note">Current stock is not entered here; it must be calculated from valid inventory movements and source documents.</string>
     <string name="item_status_heading">Item status</string>
     <string name="item_status_hint">Inactive items are not suggested in new selections.</string>
-    <string name="item_save">Save to demo list</string>
+    <string name="item_save">Save item</string>
     <string name="item_update">Save changes</string>
     <string name="common_back">Back</string>
     <string name="common_active">Active</string>
     <string name="common_inactive">Inactive</string>
     <string name="validation_name_required">Enter an item name.</string>
     <string name="validation_sale_price_required">Enter a valid sale price.</string>
+    <string name="catalog_save_failed">The item could not be saved. Please try again.</string>
 </resources>

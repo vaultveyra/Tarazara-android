@@ -36,7 +36,7 @@
     <string name="catalog_empty_title">هنوز کالایی ثبت نشده است</string>
     <string name="catalog_empty_hint">اولین کالا یا خدمت کسب‌وکارت را تعریف کن.</string>
     <string name="catalog_add_first">تعریف اولین قلم</string>
-    <string name="catalog_session_notice">نسخه آزمایشی رابط: اطلاعات این نشست موقت است و هنوز در پایگاه داده ذخیره نمی‌شود.</string>
+    <string name="catalog_session_notice">اطلاعات اقلام به‌صورت محلی روی همین دستگاه ذخیره می‌شود.</string>
     <string name="item_form_eyebrow">اطلاعات پایه و قیمت‌گذاری</string>
     <string name="item_form_title">تعریف قلم جدید</string>
     <string name="item_form_edit_title">ویرایش قلم</string>
@@ -67,11 +67,12 @@
     <string name="item_inventory_ledger_note">موجودی فعلی در این فرم وارد نمی‌شود؛ مقدار آن باید از گردش‌های انبار و اسناد معتبر محاسبه شود.</string>
     <string name="item_status_heading">وضعیت قلم</string>
     <string name="item_status_hint">قلم غیرفعال در انتخاب‌های جدید پیشنهاد نمی‌شود.</string>
-    <string name="item_save">ذخیره در فهرست آزمایشی</string>
+    <string name="item_save">ذخیره قلم</string>
     <string name="item_update">ثبت تغییرات</string>
     <string name="common_back">بازگشت</string>
     <string name="common_active">فعال</string>
     <string name="common_inactive">غیرفعال</string>
     <string name="validation_name_required">نام قلم را وارد کن.</string>
     <string name="validation_sale_price_required">قیمت فروش معتبر را وارد کن.</string>
+    <string name="catalog_save_failed">ذخیره اطلاعات انجام نشد. دوباره تلاش کن.</string>
 </resources>
