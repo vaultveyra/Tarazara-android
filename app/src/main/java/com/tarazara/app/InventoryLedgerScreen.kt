@@ -70,8 +70,14 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
         selectedItem?.let { database.inventoryMovementDao().observeMovements(it.id) }
             ?: flowOf(emptyList())
     }
+    val reversedIdsFlow = remember(selectedItem?.id) {
+        selectedItem?.let { database.inventoryMovementDao().observeReversedMovementIds(it.id) }
+            ?: flowOf(emptyList())
+    }
     val currentStock by stockFlow.collectAsState(initial = 0L)
     val movements by movementFlow.collectAsState(initial = emptyList())
+    val reversedMovementIds by reversedIdsFlow.collectAsState(initial = emptyList())
+    val reversedMovementIdSet = remember(reversedMovementIds) { reversedMovementIds.toSet() }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var movementPendingReversal by remember { mutableStateOf<InventoryMovementEntity?>(null) }
@@ -323,7 +329,7 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
                                         fontWeight = FontWeight.Bold
                                     )
                                     if (movement.reversalOfMovementId == null &&
-                                        movements.none { it.reversalOfMovementId == movement.id }
+                                        movement.id !in reversedMovementIdSet
                                     ) {
                                         TextButton(
                                             onClick = { movementPendingReversal = movement },
