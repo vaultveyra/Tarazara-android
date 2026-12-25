@@ -23,14 +23,17 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,11 +42,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import com.tarazara.app.catalog.CatalogItem
 import com.tarazara.app.catalog.CatalogItemDraft
 import com.tarazara.app.catalog.CatalogItemType
 import com.tarazara.app.catalog.validateCatalogItemDraft
-import com.tarazara.app.catalog.upsertCatalogItem
+import com.tarazara.app.catalog.CatalogRepository
+import com.tarazara.app.data.TarazaraDatabase
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import java.util.UUID
 import com.tarazara.app.ui.components.TarazaraAmountField
 import com.tarazara.app.ui.components.TarazaraOutlinedCard
 import com.tarazara.app.ui.components.TarazaraPrimaryButton
@@ -55,13 +63,22 @@ private enum class CatalogFilter { ALL, PRODUCTS, SERVICES }
 
 @Composable
 fun TarazaraCatalogApp() {
-    val catalogItems = remember { mutableStateListOf<CatalogItem>() }
+    val context = LocalContext.current
+    val repository = remember(context) {
+        CatalogRepository(TarazaraDatabase.getInstance(context).catalogItemDao())
+    }
+    val catalogItems by repository.observeItems().collectAsState(initial = emptyList())
+    val coroutineScope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     var showForm by rememberSaveable { mutableStateOf(false) }
     var editingItemId by rememberSaveable { mutableStateOf<Long?>(null) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val editingItem = catalogItems.firstOrNull { it.id == editingItemId }
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { contentPadding ->
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { contentPadding ->
         if (showForm) {
             CatalogItemFormScreen(
                 modifier = Modifier.padding(contentPadding),
@@ -71,11 +88,18 @@ fun TarazaraCatalogApp() {
                     editingItemId = null
                 },
                 onSave = { item ->
-                    val updatedItems = upsertCatalogItem(catalogItems, item)
-                    catalogItems.clear()
-                    catalogItems.addAll(updatedItems)
-                    showForm = false
-                    editingItemId = null
+                    coroutineScope.launch {
+                        try {
+                            repository.save(item)
+                            showForm = false
+                            editingItemId = null
+                        } catch (error: Exception) {
+                            if (error is CancellationException) throw error
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.catalog_save_failed)
+                            )
+                        }
+                    }
                 }
             )
         } else {
