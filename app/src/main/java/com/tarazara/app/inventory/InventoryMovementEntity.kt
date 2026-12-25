@@ -35,16 +35,19 @@ data class InventoryMovementEntity(
 
 enum class InventoryMovementType(val isInbound: Boolean) {
     OPENING_IN(true), PURCHASE_IN(true), SALE_OUT(false), CUSTOMER_RETURN_IN(true),
-    SUPPLIER_RETURN_OUT(false), ADJUSTMENT_IN(true), ADJUSTMENT_OUT(false);
-
-    fun inverse(): InventoryMovementType = when (this) {
-        OPENING_IN, PURCHASE_IN, CUSTOMER_RETURN_IN -> ADJUSTMENT_OUT
-        SALE_OUT, SUPPLIER_RETURN_OUT, ADJUSTMENT_OUT -> ADJUSTMENT_IN
-        ADJUSTMENT_IN -> ADJUSTMENT_OUT
-    }
+    SUPPLIER_RETURN_OUT(false), ADJUSTMENT_IN(true), ADJUSTMENT_OUT(false)
 }
 
 fun InventoryMovementType.signedQuantity(quantityMicros: Long): Long {
     require(quantityMicros > 0L) { "Quantity must be positive" }
     return if (isInbound) quantityMicros else Math.negateExact(quantityMicros)
+}
+
+/** A reversal keeps the original type but contributes the opposite signed quantity. */
+fun InventoryMovementType.effectiveSignedQuantity(
+    quantityMicros: Long,
+    isReversal: Boolean
+): Long {
+    val signed = signedQuantity(quantityMicros)
+    return if (isReversal) Math.negateExact(signed) else signed
 }

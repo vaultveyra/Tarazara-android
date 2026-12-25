@@ -9,8 +9,10 @@ class InventoryMovementTypeTest {
         assertEquals(-750_000L, InventoryMovementType.SALE_OUT.signedQuantity(750_000L))
     }
 
-    @Test fun inverseAlwaysChangesDirection() {
-        InventoryMovementType.values().forEach { assertEquals(!it.isInbound, it.inverse().isInbound) }
+    @Test fun reversalPreservesTypeAndNegatesItsEffect() {
+        assertEquals(2_000_000L, InventoryMovementType.SALE_OUT.effectiveSignedQuantity(2_000_000L, true))
+        assertEquals(-2_000_000L, InventoryMovementType.PURCHASE_IN.effectiveSignedQuantity(2_000_000L, true))
+        assertEquals(-2_000_000L, InventoryMovementType.SALE_OUT.effectiveSignedQuantity(2_000_000L, false))
     }
 
     @Test(expected = IllegalArgumentException::class)

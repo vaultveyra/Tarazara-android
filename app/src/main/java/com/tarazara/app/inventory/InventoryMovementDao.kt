@@ -14,10 +14,10 @@ enum class InventoryMovementReverseResult { SAVED, MOVEMENT_NOT_FOUND, ITEM_NOT_
 
 @Dao
 interface InventoryMovementDao {
-    @Query("SELECT COALESCE(SUM(CASE WHEN movement_type IN ('OPENING_IN','PURCHASE_IN','CUSTOMER_RETURN_IN','ADJUSTMENT_IN') THEN quantity_micros ELSE -quantity_micros END), 0) FROM inventory_movements WHERE catalog_item_id = :itemId")
+    @Query("SELECT COALESCE(SUM(CASE WHEN reversal_of_movement_id IS NOT NULL THEN CASE WHEN movement_type IN ('OPENING_IN','PURCHASE_IN','CUSTOMER_RETURN_IN','ADJUSTMENT_IN') THEN -quantity_micros ELSE quantity_micros END ELSE CASE WHEN movement_type IN ('OPENING_IN','PURCHASE_IN','CUSTOMER_RETURN_IN','ADJUSTMENT_IN') THEN quantity_micros ELSE -quantity_micros END END), 0) FROM inventory_movements WHERE catalog_item_id = :itemId")
     fun observeStockMicros(itemId: Long): Flow<Long>
 
-    @Query("SELECT COALESCE(SUM(CASE WHEN movement_type IN ('OPENING_IN','PURCHASE_IN','CUSTOMER_RETURN_IN','ADJUSTMENT_IN') THEN quantity_micros ELSE -quantity_micros END), 0) FROM inventory_movements WHERE catalog_item_id = :itemId")
+    @Query("SELECT COALESCE(SUM(CASE WHEN reversal_of_movement_id IS NOT NULL THEN CASE WHEN movement_type IN ('OPENING_IN','PURCHASE_IN','CUSTOMER_RETURN_IN','ADJUSTMENT_IN') THEN -quantity_micros ELSE quantity_micros END ELSE CASE WHEN movement_type IN ('OPENING_IN','PURCHASE_IN','CUSTOMER_RETURN_IN','ADJUSTMENT_IN') THEN quantity_micros ELSE -quantity_micros END END), 0) FROM inventory_movements WHERE catalog_item_id = :itemId")
     suspend fun getStockMicros(itemId: Long): Long
 
     @Query("SELECT * FROM inventory_movements WHERE catalog_item_id = :itemId ORDER BY occurred_at_epoch_millis DESC, id DESC")
@@ -51,7 +51,7 @@ interface InventoryMovementDao {
         return InventoryMovementSaveResult.SAVED
     }
 
-    /** Reversal appends one inverse row; the original row is never edited/deleted. */
+    /** Reversal keeps the original type and appends the opposite effect; the original row is never edited/deleted. */
     @Transaction
     suspend fun reverseMovement(
         originalMovementId: Long,
@@ -67,15 +67,17 @@ interface InventoryMovementDao {
         if (item.type != CatalogItemType.STOCK_TRACKED.name) return InventoryMovementReverseResult.ITEM_NOT_STOCK_TRACKED
         val type = runCatching { InventoryMovementType.valueOf(original.movementType) }.getOrNull()
             ?: return InventoryMovementReverseResult.MOVEMENT_NOT_FOUND
-        val inverse = type.inverse()
-        val next = runCatching { Math.addExact(getStockMicros(original.catalogItemId), inverse.signedQuantity(original.quantityMicros)) }
+        val reversalDelta = runCatching {
+            Math.negateExact(type.signedQuantity(original.quantityMicros))
+        }.getOrNull() ?: return InventoryMovementReverseResult.NEGATIVE_STOCK
+        val next = runCatching { Math.addExact(getStockMicros(original.catalogItemId), reversalDelta) }
             .getOrNull() ?: return InventoryMovementReverseResult.NEGATIVE_STOCK
         if (next < 0L) return InventoryMovementReverseResult.NEGATIVE_STOCK
         insertMovement(
             InventoryMovementEntity(
                 id = reversalId,
                 catalogItemId = original.catalogItemId,
-                movementType = inverse.name,
+                movementType = original.movementType,
                 quantityMicros = original.quantityMicros,
                 occurredAtEpochMillis = occurredAtEpochMillis,
                 sourceDocumentType = original.sourceDocumentType,

@@ -80,7 +80,7 @@ class CatalogItemDaoInstrumentedTest {
         assertEquals(CatalogSaveResult.SAVED, dao.upsertIfCodesAvailable(item(12L, "")))
         assertEquals(CatalogSaveResult.SAVED, dao.upsertIfCodesAvailable(item(13L, "")))
 
-        val rows = kotlinx.coroutines.flow.first(dao.observeAll())
+        val rows = dao.observeAll().first()
         assertEquals(3, rows.size)
         assertTrue(rows.any { it.id == 12L })
         assertTrue(rows.any { it.id == 13L })

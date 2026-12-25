@@ -37,7 +37,9 @@ class InventoryMovementDaoInstrumentedTest {
         assertEquals(InventoryMovementReverseResult.ALREADY_REVERSED, dao.reverseMovement(11L, 13L, 400L, "تلاش تکراری"))
         val rows = dao.observeMovements(1L).first()
         assertEquals(3, rows.size)
-        assertEquals(11L, rows.first { it.id == 12L }.reversalOfMovementId)
+        val reversal = rows.first { it.id == 12L }
+        assertEquals(11L, reversal.reversalOfMovementId)
+        assertEquals(InventoryMovementType.SALE_OUT.name, reversal.movementType)
     }
 
     @Test fun outboundCannotCreateNegativeStock() = runBlocking {
