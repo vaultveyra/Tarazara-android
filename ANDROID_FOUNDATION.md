@@ -1,0 +1,34 @@
+# زیرساخت اولیه Android — ترازآرا
+
+**وضعیت:** اسکلت اولیه؛ هنوز Build موفق یا روی دستگاه آزمایش نشده است.
+**شاخه کاری:** `feature/android-foundation`
+
+## تصمیم‌های فنی اولیه
+- زبان: Kotlin
+- رابط: Jetpack Compose و Material 3
+- ساخت: Gradle Kotlin DSL
+- معماری هدف: Clean Architecture + MVVM؛ ماژول‌بندی تدریجی پس از تثبیت قراردادهای دامنه
+- حداقل Android فعلی: API 23 به‌صورت موقت؛ پیش از انتشار با ماتریس دستگاه‌ها بازبینی می‌شود.
+- compile/target SDK: API 37
+- JDK: 17
+- امضای انتشار: فعلاً پیکربندی نشده؛ این شاخه فقط Build آزمایشی Debug بدون Secret دارد.
+
+## ساختار فعلی
+- `app/`: ماژول Android اولیه
+- `app/src/main/java/com/tarazara/app`: نقطه ورود Compose
+- `.github/workflows/android-ci.yml`: Build آزمایشی بدون امضا
+- `settings.gradle.kts` و `build.gradle.kts`: تنظیمات Gradle
+
+## اجرای محلی
+پس از نصب Android Studio و Android SDK سازگار با API 37 و JDK 17:
+```bash
+gradle :app:assembleDebug
+```
+
+این مخزن هنوز Gradle Wrapper ندارد؛ در گام بعدی Wrapper رسمی تولید و Commit می‌شود. از Gradle نصب‌شده محلی فقط برای راه‌اندازی اولیه استفاده کنید.
+
+## محدودیت‌های این مرحله
+- صفحه فعلی صرفاً نقطه ورود فنی است، نه طراحی نهایی داشبورد.
+- Room، Hilt، WorkManager، DataStore، چندزبانه‌سازی و منطق حسابداری هنوز اضافه نشده‌اند.
+- تا زمان اجرای موفق CI، این اسکلت «Build‌شده و تأییدشده» محسوب نمی‌شود.
+- کلید امضا و چهار GitHub Actions Secret عمداً ساخته یا استفاده نشده‌اند.
