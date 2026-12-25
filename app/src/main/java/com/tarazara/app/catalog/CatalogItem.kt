@@ -58,3 +58,17 @@ fun validateCatalogItemDraft(draft: CatalogItemDraft): Set<CatalogValidationErro
     }
     return errors
 }
+
+
+/**
+ * Returns a new catalog list with the same ID replaced, or the new item
+ * prepended when its ID does not yet exist.
+ */
+fun upsertCatalogItem(items: List<CatalogItem>, item: CatalogItem): List<CatalogItem> {
+    val index = items.indexOfFirst { it.id == item.id }
+    return if (index < 0) {
+        listOf(item) + items
+    } else {
+        items.toMutableList().also { it[index] = item }
+    }
+}

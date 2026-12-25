@@ -43,6 +43,7 @@ import com.tarazara.app.catalog.CatalogItem
 import com.tarazara.app.catalog.CatalogItemDraft
 import com.tarazara.app.catalog.CatalogItemType
 import com.tarazara.app.catalog.validateCatalogItemDraft
+import com.tarazara.app.catalog.upsertCatalogItem
 import com.tarazara.app.ui.components.TarazaraAmountField
 import com.tarazara.app.ui.components.TarazaraOutlinedCard
 import com.tarazara.app.ui.components.TarazaraPrimaryButton
@@ -70,9 +71,9 @@ fun TarazaraCatalogApp() {
                     editingItemId = null
                 },
                 onSave = { item ->
-                    val existingIndex = catalogItems.indexOfFirst { it.id == item.id }
-                    if (existingIndex >= 0) catalogItems[existingIndex] = item
-                    else catalogItems.add(0, item)
+                    val updatedItems = upsertCatalogItem(catalogItems, item)
+                    catalogItems.clear()
+                    catalogItems.addAll(updatedItems)
                     showForm = false
                     editingItemId = null
                 }
@@ -366,7 +367,9 @@ private fun CatalogItemFormScreen(
         type = type,
         purchasePrice = purchasePrice.takeIf { it.isNotBlank() }?.toLongOrNull(),
         salePrice = salePrice.takeIf { it.isNotBlank() }?.toLongOrNull(),
-        minimumStockAlert = minimumStock.takeIf { it.isNotBlank() }?.toLongOrNull()
+        minimumStockAlert = if (type == CatalogItemType.STOCK_TRACKED) {
+            minimumStock.takeIf { it.isNotBlank() }?.toLongOrNull()
+        } else null
     )
     val errors = validateCatalogItemDraft(draft)
     val nameError = submitted && name.isBlank()
@@ -407,11 +410,13 @@ private fun CatalogItemFormScreen(
                         stringResource(R.string.item_type_non_stock),
                         stringResource(R.string.item_type_non_stock_hint)) {
                         typeName = CatalogItemType.NON_STOCK.name
+                        minimumStock = ""
                     }
                     TypeChoice(type == CatalogItemType.SERVICE,
                         stringResource(R.string.item_type_service),
                         stringResource(R.string.item_type_service_hint)) {
                         typeName = CatalogItemType.SERVICE.name
+                        minimumStock = ""
                     }
                 }
             }
@@ -525,7 +530,12 @@ private fun CatalogItemFormScreen(
                 }
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text(stringResource(R.string.item_save)) }
+        ) {
+            Text(
+                if (initialItem == null) stringResource(R.string.item_save)
+                else stringResource(R.string.item_update)
+            )
+        }
     }
 }
 

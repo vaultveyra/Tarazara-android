@@ -68,6 +68,7 @@
     <string name="item_status_heading">وضعیت قلم</string>
     <string name="item_status_hint">قلم غیرفعال در انتخاب‌های جدید پیشنهاد نمی‌شود.</string>
     <string name="item_save">ذخیره در فهرست آزمایشی</string>
+    <string name="item_update">ثبت تغییرات</string>
     <string name="common_back">بازگشت</string>
     <string name="common_active">فعال</string>
     <string name="common_inactive">غیرفعال</string>

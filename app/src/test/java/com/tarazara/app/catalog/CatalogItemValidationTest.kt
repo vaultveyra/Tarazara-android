@@ -46,6 +46,37 @@ class CatalogItemValidationTest {
     }
 
     @Test
+    fun editingReplacesExistingItemWithoutCreatingDuplicate() {
+        val original = CatalogItem(
+            id = 7L, name = "دفتر", type = CatalogItemType.STOCK_TRACKED,
+            category = "", sku = "", barcode = "", unit = "عدد",
+            purchasePrice = 50L, salePrice = 100L, minimumStockAlert = 2L,
+            isActive = true
+        )
+        val edited = original.copy(name = "دفتر یادداشت", salePrice = 120L)
+        val result = upsertCatalogItem(listOf(original), edited)
+
+        assertEquals(1, result.size)
+        assertEquals("دفتر یادداشت", result.single().name)
+        assertEquals(120L, result.single().salePrice)
+    }
+
+    @Test
+    fun addingNewItemPrependsItToCatalog() {
+        val original = CatalogItem(
+            id = 7L, name = "دفتر", type = CatalogItemType.STOCK_TRACKED,
+            category = "", sku = "", barcode = "", unit = "عدد",
+            purchasePrice = null, salePrice = 100L, minimumStockAlert = null,
+            isActive = true
+        )
+        val added = original.copy(id = 8L, name = "مداد")
+        val result = upsertCatalogItem(listOf(original), added)
+
+        assertEquals(2, result.size)
+        assertEquals(8L, result.first().id)
+    }
+
+    @Test
     fun rejectsNegativeAmounts() {
         val errors = validateCatalogItemDraft(
             CatalogItemDraft(
