@@ -173,4 +173,45 @@
     <string name="documents_total_precision_hint">محاسبه با دقت مقدار شش‌رقمی انجام می‌شود؛ گردکردن مالی و واحد خرد ارز تا تعیین سیاست پولی نهایی نشده است.</string>
     <string name="documents_currency_short">واحد</string>
 
+
+    <string name="home_contacts_tab">اشخاص</string>
+    <string name="contacts_eyebrow">مدیریت طرف‌های تجاری</string>
+    <string name="contacts_title">اشخاص و طرف‌حساب‌ها</string>
+    <string name="contacts_subtitle">پرونده واحد برای مشتریان، تأمین‌کنندگان و سایر اشخاص</string>
+    <string name="contacts_add">＋ ثبت شخص جدید</string>
+    <string name="contacts_search">جستجوی نام، شرکت، موبایل یا شناسه ملی</string>
+    <string name="contacts_list_title">فهرست اشخاص</string>
+    <string name="contacts_count">%1$d شخص</string>
+    <string name="contacts_empty_title">هنوز شخصی ثبت نشده است</string>
+    <string name="contacts_empty_hint">اولین مشتری یا تأمین‌کننده را ثبت کن.</string>
+    <string name="contacts_new_title">ثبت شخص جدید</string>
+    <string name="contacts_edit_title">ویرایش پرونده شخص</string>
+    <string name="contacts_person_type">نوع شخص</string>
+    <string name="contacts_natural">حقیقی</string>
+    <string name="contacts_legal">حقوقی</string>
+    <string name="contacts_display_name">نام و نام خانوادگی / عنوان شخص *</string>
+    <string name="contacts_company_name">نام تجاری شرکت</string>
+    <string name="contacts_representative">نام نماینده / مسئول</string>
+    <string name="contacts_national_id">شناسه ملی / کد ملی</string>
+    <string name="contacts_economic_code">کد اقتصادی</string>
+    <string name="contacts_registration_number">شماره ثبت</string>
+    <string name="contacts_roles">نقش‌های شخص (امکان انتخاب چند مورد)</string>
+    <string name="contacts_role_customer">مشتری</string>
+    <string name="contacts_role_supplier">تأمین‌کننده</string>
+    <string name="contacts_role_seller">فروشنده / بازاریاب</string>
+    <string name="contacts_role_other">سایر</string>
+    <string name="contacts_contact_info">اطلاعات تماس و نشانی</string>
+    <string name="contacts_mobile">شماره موبایل</string>
+    <string name="contacts_phone">تلفن ثابت</string>
+    <string name="contacts_email">ایمیل</string>
+    <string name="contacts_address">نشانی</string>
+    <string name="contacts_postal_code">کد پستی</string>
+    <string name="contacts_credit_limit">سقف اعتبار (واحد پایه ارز کسب‌وکار)</string>
+    <string name="contacts_notes">یادداشت پرونده</string>
+    <string name="contacts_save">ذخیره پرونده شخص</string>
+    <string name="contacts_saved">پرونده شخص با موفقیت ذخیره شد.</string>
+    <string name="contacts_invalid">نام یا اطلاعات پایه شخص معتبر نیست.</string>
+    <string name="contacts_role_required">حداقل یک نقش برای شخص انتخاب کن.</string>
+    <string name="contacts_save_failed">ذخیره پرونده انجام نشد. دوباره تلاش کن.</string>
+
 </resources>
