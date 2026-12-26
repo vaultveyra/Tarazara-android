@@ -214,4 +214,8 @@
     <string name="contacts_role_required">Select at least one role.</string>
     <string name="contacts_save_failed">The profile could not be saved. Try again.</string>
 
+    <string name="documents_contact_label">Business contact (optional)</string>
+    <string name="documents_select_contact">Select a customer or supplier</string>
+    <string name="documents_without_contact">No contact</string>
+    <string name="documents_no_eligible_contacts">No active contact with the required role is available for this document type.</string>
 </resources>
