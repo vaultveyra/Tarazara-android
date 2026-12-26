@@ -26,6 +26,15 @@ interface ContactDao {
 
     @Transaction
     @Query(
+        "SELECT contacts.* FROM contacts " +
+            "INNER JOIN contact_roles ON contact_roles.contact_id = contacts.id " +
+            "WHERE contacts.is_active = 1 AND contact_roles.role = :role " +
+            "ORDER BY contacts.display_name COLLATE NOCASE, contacts.id"
+    )
+    fun observeContactsWithRole(role: String): Flow<List<ContactWithRoles>>
+
+    @Transaction
+    @Query(
         "SELECT * FROM contacts " +
             "WHERE (:includeInactive = 1 OR is_active = 1) " +
             "AND (display_name LIKE '%' || :query || '%' " +
