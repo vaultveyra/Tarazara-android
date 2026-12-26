@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,7 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,7 +45,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.tarazara.app.catalog.CatalogItem
 import com.tarazara.app.catalog.CatalogRepository
-import com.tarazara.app.catalog.CatalogItemType
 import com.tarazara.app.data.TarazaraDatabase
 import com.tarazara.app.documents.BusinessDocumentCreateResult
 import com.tarazara.app.documents.BusinessDocumentEntity
@@ -84,11 +87,30 @@ fun BusinessDocumentsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
                 modifier = Modifier.padding(padding),
                 items = catalogItems.filter { it.isActive },
                 onBack = { showForm = false },
-                onSaveDraft = { type, number, currency, note, item, quantity, price ->
+                onSaveDraft = { type, number, currency, note, lines ->
                     scope.launch {
                         try {
+                            val activeItems = catalogItems.filter { it.isActive }.associateBy { it.id }
+                            val resolvedLines = lines.mapNotNull { draft ->
+                                val item = draft.itemId?.let(activeItems::get)
+                                val quantity = parseQuantityMicros(draft.quantityText)
+                                val price = draft.priceText.toLongOrNull()
+                                if (item == null || quantity == null || price == null || price < 0L) null
+                                else BusinessDocumentLineEntity(
+                                    id = newPositiveId(),
+                                    documentId = 0L,
+                                    catalogItemId = item.id,
+                                    itemNameSnapshot = item.name,
+                                    unitSnapshot = item.unit,
+                                    quantityMicros = quantity,
+                                    unitPriceBaseUnits = price
+                                )
+                            }
+                            if (resolvedLines.size != lines.size || resolvedLines.isEmpty()) {
+                                snackbar.showSnackbar(context.getString(R.string.documents_invalid))
+                                return@launch
+                            }
                             val documentId = newPositiveId()
-                            val lineId = newPositiveId()
                             val createdAt = System.currentTimeMillis()
                             val dao = database.businessDocumentDao()
                             val result = dao.createDraft(
@@ -100,17 +122,7 @@ fun BusinessDocumentsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
                                     createdAtEpochMillis = createdAt,
                                     note = note
                                 ),
-                                listOf(
-                                    BusinessDocumentLineEntity(
-                                        id = lineId,
-                                        documentId = documentId,
-                                        catalogItemId = item.id,
-                                        itemNameSnapshot = item.name,
-                                        unitSnapshot = item.unit,
-                                        quantityMicros = quantity,
-                                        unitPriceBaseUnits = price
-                                    )
-                                )
+                                resolvedLines.map { it.copy(documentId = documentId) }
                             )
                             if (result == BusinessDocumentCreateResult.SAVED) {
                                 showForm = false
@@ -240,28 +252,44 @@ private fun BusinessDocumentList(
     }
 }
 
+private data class DocumentLineDraft(
+    val id: Long,
+    val itemId: Long?,
+    val quantityText: String = "1",
+    val priceText: String = ""
+)
+
 @Composable
 private fun BusinessDocumentForm(
     modifier: Modifier,
     items: List<CatalogItem>,
     onBack: () -> Unit,
-    onSaveDraft: (BusinessDocumentType, String, String, String, CatalogItem, Long, Long) -> Unit
+    onSaveDraft: (BusinessDocumentType, String, String, String, List<DocumentLineDraft>) -> Unit
 ) {
     var type by rememberSaveable { mutableStateOf(BusinessDocumentType.SALE.name) }
     var number by rememberSaveable { mutableStateOf("") }
     var currency by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
-    var selectedItemId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var itemMenu by remember { mutableStateOf(false) }
-    var quantityText by rememberSaveable { mutableStateOf("1") }
-    var priceText by rememberSaveable { mutableStateOf("") }
-    val selectedItem = items.firstOrNull { it.id == selectedItemId } ?: items.firstOrNull()
-    val quantityMicros = parseQuantityMicros(quantityText)
-    val price = priceText.toLongOrNull()
+    val lines = remember {
+        mutableStateListOf(DocumentLineDraft(id = newPositiveId(), itemId = items.firstOrNull()?.id))
+    }
     val validCurrency = currency.trim().matches(Regex("[A-Za-z]{3}"))
+    val validLines = lines.isNotEmpty() && lines.all { line ->
+        line.itemId != null && items.any { it.id == line.itemId } &&
+            parseQuantityMicros(line.quantityText) != null &&
+            (line.priceText.toLongOrNull()?.let { it >= 0L } == true)
+    }
+    val total = lines.fold(BigDecimal.ZERO) { sum, line ->
+        val quantity = parseQuantityMicros(line.quantityText)
+        val price = line.priceText.toLongOrNull()
+        if (quantity == null || price == null || price < 0L) sum
+        else sum.add(BigDecimal.valueOf(quantity).movePointLeft(6).multiply(BigDecimal.valueOf(price)))
+    }.stripTrailingZeros().toPlainString()
 
     Column(
-        modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 14.dp),
+        modifier = modifier.fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(stringResource(R.string.documents_form_eyebrow), color = MaterialTheme.colorScheme.primary,
@@ -287,6 +315,101 @@ private fun BusinessDocumentForm(
             label = { Text(stringResource(R.string.documents_currency)) },
             supportingText = { Text(stringResource(R.string.documents_currency_hint)) }
         )
+        TarazaraSectionHeader(
+            title = stringResource(R.string.documents_lines_title),
+            subtitle = stringResource(R.string.documents_lines_count, lines.size)
+        )
+        lines.forEachIndexed { index, line ->
+            key(line.id) {
+                DocumentLineEditor(
+                    index = index + 1,
+                    line = line,
+                    items = items,
+                    canRemove = lines.size > 1,
+                    onChange = { changed -> lines[index] = changed },
+                    onRemove = { lines.removeAll { it.id == line.id } }
+                )
+            }
+        }
+        TarazaraSecondaryButton(
+            onClick = {
+                lines.add(DocumentLineDraft(id = newPositiveId(), itemId = items.firstOrNull()?.id))
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = items.isNotEmpty()
+        ) {
+            Text(stringResource(R.string.documents_add_line))
+        }
+        TarazaraOutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.documents_total_preview), style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.documents_total_value, total, currency.ifBlank { "—" }),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(stringResource(R.string.documents_total_precision_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        OutlinedTextField(
+            value = note, onValueChange = { note = it },
+            modifier = Modifier.fillMaxWidth(), minLines = 2,
+            label = { Text(stringResource(R.string.documents_note)) }
+        )
+        TarazaraPrimaryButton(
+            onClick = {
+                onSaveDraft(
+                    BusinessDocumentType.valueOf(type), number.trim(),
+                    currency.trim(), note.trim(), lines.toList()
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = number.isNotBlank() && validCurrency && validLines
+        ) {
+            Text(stringResource(R.string.documents_save_draft))
+        }
+        TarazaraSecondaryButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.common_back))
+        }
+    }
+}
+
+@Composable
+private fun DocumentLineEditor(
+    index: Int,
+    line: DocumentLineDraft,
+    items: List<CatalogItem>,
+    canRemove: Boolean,
+    onChange: (DocumentLineDraft) -> Unit,
+    onRemove: () -> Unit
+) {
+    var itemMenu by remember(line.id) { mutableStateOf(false) }
+    val selectedItem = items.firstOrNull { it.id == line.itemId }
+    val lineAmount = runCatching {
+        val quantity = parseQuantityMicros(line.quantityText) ?: return@runCatching null
+        val price = line.priceText.toLongOrNull() ?: return@runCatching null
+        if (price < 0L) return@runCatching null
+        BigDecimal.valueOf(quantity).movePointLeft(6)
+            .multiply(BigDecimal.valueOf(price))
+            .stripTrailingZeros().toPlainString()
+    }.getOrNull()
+
+    TarazaraOutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.documents_line_number, index),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            if (canRemove) {
+                TarazaraSecondaryButton(onClick = onRemove) {
+                    Text(stringResource(R.string.documents_remove_line))
+                }
+            }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.documents_item), style = MaterialTheme.typography.labelLarge)
             Surface(
@@ -305,49 +428,29 @@ private fun BusinessDocumentForm(
                 items.forEach { item ->
                     DropdownMenuItem(
                         text = { Text(item.name) },
-                        onClick = { selectedItemId = item.id; itemMenu = false }
+                        onClick = { onChange(line.copy(itemId = item.id)); itemMenu = false }
                     )
                 }
             }
         }
         OutlinedTextField(
-            value = quantityText, onValueChange = { quantityText = normalizeNumericText(it) },
+            value = line.quantityText,
+            onValueChange = { onChange(line.copy(quantityText = normalizeNumericText(it))) },
             modifier = Modifier.fillMaxWidth(), singleLine = true,
             label = { Text(stringResource(R.string.documents_quantity)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
         )
         TarazaraAmountField(
-            value = priceText,
-            onValueChange = { priceText = it },
+            value = line.priceText,
+            onValueChange = { onChange(line.copy(priceText = it)) },
             label = stringResource(R.string.documents_unit_price),
-            currencyLabel = currency.ifBlank { "—" }
+            currencyLabel = stringResource(R.string.documents_currency_short)
         )
-        OutlinedTextField(
-            value = note, onValueChange = { note = it },
-            modifier = Modifier.fillMaxWidth(), minLines = 2,
-            label = { Text(stringResource(R.string.documents_note)) }
+        Text(
+            stringResource(R.string.documents_line_total, lineAmount ?: "—"),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(Modifier.weight(1f))
-        TarazaraPrimaryButton(
-            onClick = {
-                if (selectedItem != null && quantityMicros != null && price != null &&
-                    number.isNotBlank() && validCurrency
-                ) {
-                    onSaveDraft(
-                        BusinessDocumentType.valueOf(type), number.trim(),
-                        currency.trim(), note.trim(), selectedItem, quantityMicros, price
-                    )
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = selectedItem != null && quantityMicros != null && price != null &&
-                number.isNotBlank() && validCurrency
-        ) {
-            Text(stringResource(R.string.documents_save_draft))
-        }
-        TarazaraSecondaryButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.common_back))
-        }
     }
 }
 
