@@ -35,7 +35,8 @@ data class BusinessDocumentEntity(
     @ColumnInfo(name = "created_at_epoch_millis") val createdAtEpochMillis: Long,
     @ColumnInfo(name = "posted_at_epoch_millis") val postedAtEpochMillis: Long? = null,
     val note: String = "",
-    @ColumnInfo(name = "contact_id") val contactId: Long? = null
+    @ColumnInfo(name = "contact_id") val contactId: Long? = null,
+    @ColumnInfo(name = "contact_display_name_snapshot") val contactDisplayNameSnapshot: String? = null
 )
 
 @Entity(
