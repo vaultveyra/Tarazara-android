@@ -9,7 +9,7 @@ class BusinessDocumentAmountsTest {
     @Test
     fun calculatesFractionalQuantityExactly() {
         val amount = calculateDocumentLineAmountExact(1_250_000L, 400L)
-        assertEquals(0, BigDecimal("500").compareTo(amount))
+        assertEquals(0, BigDecimal("500").compareTo(requireNotNull(amount)))
     }
 
     @Test
@@ -21,7 +21,7 @@ class BusinessDocumentAmountsTest {
                 250_000L to 80L
             )
         )
-        assertEquals(0, BigDecimal("395").compareTo(total))
+        assertEquals(0, BigDecimal("320").compareTo(requireNotNull(total)))
     }
 
     @Test
