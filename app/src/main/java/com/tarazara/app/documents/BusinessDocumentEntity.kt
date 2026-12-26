@@ -53,5 +53,5 @@ data class BusinessDocumentLineEntity(
     @ColumnInfo(name = "item_name_snapshot") val itemNameSnapshot: String,
     @ColumnInfo(name = "unit_snapshot") val unitSnapshot: String,
     @ColumnInfo(name = "quantity_micros") val quantityMicros: Long,
-    @ColumnInfo(name = "unit_price_minor_units") val unitPriceMinorUnits: Long
+    @ColumnInfo(name = "unit_price_base_units") val unitPriceBaseUnits: Long
 )
