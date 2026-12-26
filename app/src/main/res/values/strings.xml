@@ -218,4 +218,5 @@
     <string name="documents_select_contact">انتخاب مشتری یا تأمین‌کننده</string>
     <string name="documents_without_contact">بدون طرف حساب</string>
     <string name="documents_no_eligible_contacts">برای این نوع فاکتور، شخص فعالی با نقش موردنیاز ثبت نشده است.</string>
+    <string name="documents_contact_snapshot">طرف حساب: %1$s</string>
 </resources>
