@@ -59,7 +59,7 @@ class BusinessDocumentDaoInstrumentedTest {
         itemNameSnapshot = "نام زمان ثبت سند",
         unitSnapshot = "عدد",
         quantityMicros = quantityMicros,
-        unitPriceMinorUnits = price
+        unitPriceBaseUnits = price
     )
 
     @Test
@@ -154,7 +154,7 @@ class BusinessDocumentDaoInstrumentedTest {
             assertTrue(db.inventoryMovementDao().observeMovements(3L).first().isEmpty())
             val storedLine = dao.findLines(30L).single()
             assertEquals("نام زمان ثبت سند", storedLine.itemNameSnapshot)
-            assertEquals(450L, storedLine.unitPriceMinorUnits)
+            assertEquals(450L, storedLine.unitPriceBaseUnits)
             assertNotNull(dao.findDocument(30L))
         } finally {
             db.close()
