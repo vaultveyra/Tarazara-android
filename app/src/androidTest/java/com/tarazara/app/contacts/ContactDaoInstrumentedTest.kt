@@ -118,4 +118,26 @@ class ContactDaoInstrumentedTest {
             db.close()
         }
     }
+
+    @Test
+    fun observeContactsWithRoleReturnsOnlyActiveContactsWithRequestedRole() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, TarazaraDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val dao = db.contactDao()
+            dao.saveContact(contact(40L, "مشتری فعال"), setOf(ContactRole.CUSTOMER))
+            dao.saveContact(contact(41L, "تأمین‌کننده فعال"), setOf(ContactRole.SUPPLIER))
+            dao.saveContact(contact(42L, "شخص دو نقشی"), setOf(ContactRole.CUSTOMER, ContactRole.SUPPLIER))
+            dao.saveContact(contact(43L, "مشتری غیرفعال"), setOf(ContactRole.CUSTOMER))
+            dao.setActive(43L, false, 200L)
+
+            val customers = dao.observeContactsWithRole(ContactRole.CUSTOMER.name).first()
+            val suppliers = dao.observeContactsWithRole(ContactRole.SUPPLIER.name).first()
+            assertEquals(setOf(40L, 42L), customers.map { it.contact.id }.toSet())
+            assertEquals(setOf(41L, 42L), suppliers.map { it.contact.id }.toSet())
+        } finally {
+            db.close()
+        }
+    }
 }
