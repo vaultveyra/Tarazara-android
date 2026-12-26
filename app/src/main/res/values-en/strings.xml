@@ -218,4 +218,5 @@
     <string name="documents_select_contact">Select a customer or supplier</string>
     <string name="documents_without_contact">No contact</string>
     <string name="documents_no_eligible_contacts">No active contact with the required role is available for this document type.</string>
+    <string name="documents_contact_snapshot">Contact: %1$s</string>
 </resources>
