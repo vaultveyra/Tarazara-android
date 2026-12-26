@@ -52,6 +52,8 @@ import com.tarazara.app.documents.BusinessDocumentLineEntity
 import com.tarazara.app.documents.BusinessDocumentPostResult
 import com.tarazara.app.documents.BusinessDocumentStatus
 import com.tarazara.app.documents.BusinessDocumentType
+import com.tarazara.app.documents.calculateDocumentLineAmountExact
+import com.tarazara.app.documents.calculateDocumentTotalExact
 import com.tarazara.app.ui.components.TarazaraAmountField
 import com.tarazara.app.ui.components.TarazaraOutlinedCard
 import com.tarazara.app.ui.components.TarazaraPrimaryButton
@@ -279,12 +281,11 @@ private fun BusinessDocumentForm(
             parseQuantityMicros(line.quantityText) != null &&
             (line.priceText.toLongOrNull()?.let { it >= 0L } == true)
     }
-    val total = lines.fold(BigDecimal.ZERO) { sum, line ->
-        val quantity = parseQuantityMicros(line.quantityText)
-        val price = line.priceText.toLongOrNull()
-        if (quantity == null || price == null || price < 0L) sum
-        else sum.add(BigDecimal.valueOf(quantity).movePointLeft(6).multiply(BigDecimal.valueOf(price)))
-    }.stripTrailingZeros().toPlainString()
+    val total = if (validLines) {
+        calculateDocumentTotalExact(lines.map { line ->
+            parseQuantityMicros(line.quantityText)!! to line.priceText.toLong()
+        })?.stripTrailingZeros()?.toPlainString() ?: "—"
+    } else "—"
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -387,14 +388,11 @@ private fun DocumentLineEditor(
 ) {
     var itemMenu by remember(line.id) { mutableStateOf(false) }
     val selectedItem = items.firstOrNull { it.id == line.itemId }
-    val lineAmount = runCatching {
-        val quantity = parseQuantityMicros(line.quantityText) ?: return@runCatching null
-        val price = line.priceText.toLongOrNull() ?: return@runCatching null
-        if (price < 0L) return@runCatching null
-        BigDecimal.valueOf(quantity).movePointLeft(6)
-            .multiply(BigDecimal.valueOf(price))
-            .stripTrailingZeros().toPlainString()
-    }.getOrNull()
+    val lineAmount = parseQuantityMicros(line.quantityText)?.let { quantity ->
+        line.priceText.toLongOrNull()?.let { price ->
+            calculateDocumentLineAmountExact(quantity, price)?.stripTrailingZeros()?.toPlainString()
+        }
+    }
 
     TarazaraOutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
