@@ -136,6 +136,7 @@
     <string name="documents_status_draft">Draft</string>
     <string name="documents_status_posted">Posted</string>
     <string name="documents_currency_code">Currency code: %1$s</string>
+    <string name="documents_lines_summary">%1$d lines · Total: %2$s %3$s</string>
     <string name="documents_post_action">Post and apply to inventory</string>
     <string name="documents_form_eyebrow">New document · Basic details</string>
     <string name="documents_form_title">Create invoice draft</string>
