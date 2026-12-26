@@ -12,6 +12,10 @@ import com.tarazara.app.documents.BusinessDocumentCreateResult
 import com.tarazara.app.documents.BusinessDocumentEntity
 import com.tarazara.app.documents.BusinessDocumentLineEntity
 import com.tarazara.app.documents.BusinessDocumentType
+import com.tarazara.app.contacts.ContactEntity
+import com.tarazara.app.contacts.ContactPersonType
+import com.tarazara.app.contacts.ContactRole
+import com.tarazara.app.contacts.ContactSaveResult
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -23,7 +27,7 @@ class TarazaraDatabaseMigrationTest {
     @Test
     fun migrationFromVersion2PreservesCatalogAndCreatesInventoryLedger() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val name = "tarazara-migration-v2-v3-test.db"
+        val name = "tarazara-migration-v2-v5-test.db"
         context.deleteDatabase(name)
 
         // Build a real v2 SQLite file directly. This avoids requiring KSP to generate
@@ -80,7 +84,7 @@ class TarazaraDatabaseMigrationTest {
         }
 
         val migrated = Room.databaseBuilder(context, TarazaraDatabase::class.java, name)
-            .addMigrations(TarazaraDatabase.MIGRATION_2_3, TarazaraDatabase.MIGRATION_3_4)
+            .addMigrations(TarazaraDatabase.MIGRATION_2_3, TarazaraDatabase.MIGRATION_3_4, TarazaraDatabase.MIGRATION_4_5)
             .allowMainThreadQueries()
             .build()
         try {
@@ -109,6 +113,19 @@ class TarazaraDatabaseMigrationTest {
             assertEquals(4_000_000L, migrated.inventoryMovementDao().getStockMicros(801L))
 
             assertEquals(
+                ContactSaveResult.SAVED,
+                migrated.contactDao().saveContact(
+                    ContactEntity(
+                        id = 805L,
+                        personType = ContactPersonType.LEGAL.name,
+                        displayName = "تأمین‌کننده مهاجرت",
+                        createdAtEpochMillis = 150L,
+                        updatedAtEpochMillis = 150L
+                    ),
+                    setOf(ContactRole.SUPPLIER)
+                )
+            )
+            assertEquals(
                 BusinessDocumentCreateResult.SAVED,
                 migrated.businessDocumentDao().createDraft(
                     BusinessDocumentEntity(
@@ -116,7 +133,8 @@ class TarazaraDatabaseMigrationTest {
                         documentType = BusinessDocumentType.PURCHASE.name,
                         documentNumber = "MIG-P-803",
                         currencyCode = "TST",
-                        createdAtEpochMillis = 200L
+                        createdAtEpochMillis = 200L,
+                        contactId = 805L
                     ),
                     listOf(
                         BusinessDocumentLineEntity(
