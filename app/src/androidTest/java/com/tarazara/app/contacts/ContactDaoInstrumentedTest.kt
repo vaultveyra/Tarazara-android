@@ -115,7 +115,7 @@ class ContactDaoInstrumentedTest {
             )
             assertTrue(dao.findDocument(32L)?.contactId == 20L)
             assertEquals("مشتری", dao.findDocument(32L)?.contactDisplayNameSnapshot)
-            db.openHelper.writableDatabase.execSQL("UPDATE contacts SET display_name = ? WHERE id = ?", arrayOf("نام جدید مشتری", 20L))
+            db.openHelper.writableDatabase.execSQL("UPDATE contacts SET display_name = ? WHERE id = ?", arrayOf<Any>("نام جدید مشتری", 20L))
             assertEquals("مشتری", dao.findDocument(32L)?.contactDisplayNameSnapshot)
         } finally {
             db.close()
