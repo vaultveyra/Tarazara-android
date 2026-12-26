@@ -56,7 +56,7 @@ fun ContactsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val dao = remember(context) { TarazaraDatabase.getInstance(context).contactDao() }
     var query by rememberSaveable { mutableStateOf("") }
-    val contacts by dao.searchContacts(query.trim()).collectAsState(initial = emptyList())
+    val contacts by dao.searchContacts(query.trim(), includeInactive = true).collectAsState(initial = emptyList())
     var showForm by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val selectedContact = contacts.firstOrNull { it.contact.id == editingId }
