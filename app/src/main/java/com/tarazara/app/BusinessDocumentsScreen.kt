@@ -91,6 +91,7 @@ fun BusinessDocumentsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
                     scope.launch {
                         try {
                             val activeItems = catalogItems.filter { it.isActive }.associateBy { it.id }
+                            val documentId = newPositiveId()
                             val resolvedLines = lines.mapNotNull { draft ->
                                 val item = draft.itemId?.let(activeItems::get)
                                 val quantity = parseQuantityMicros(draft.quantityText)
@@ -98,7 +99,7 @@ fun BusinessDocumentsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
                                 if (item == null || quantity == null || price == null || price < 0L) null
                                 else BusinessDocumentLineEntity(
                                     id = newPositiveId(),
-                                    documentId = 0L,
+                                    documentId = documentId,
                                     catalogItemId = item.id,
                                     itemNameSnapshot = item.name,
                                     unitSnapshot = item.unit,
@@ -110,7 +111,6 @@ fun BusinessDocumentsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
                                 snackbar.showSnackbar(context.getString(R.string.documents_invalid))
                                 return@launch
                             }
-                            val documentId = newPositiveId()
                             val createdAt = System.currentTimeMillis()
                             val dao = database.businessDocumentDao()
                             val result = dao.createDraft(
@@ -122,7 +122,7 @@ fun BusinessDocumentsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
                                     createdAtEpochMillis = createdAt,
                                     note = note
                                 ),
-                                resolvedLines.map { it.copy(documentId = documentId) }
+                                resolvedLines
                             )
                             if (result == BusinessDocumentCreateResult.SAVED) {
                                 showForm = false
