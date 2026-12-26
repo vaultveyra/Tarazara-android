@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
 import com.tarazara.app.catalog.CatalogItemEntity
 import com.tarazara.app.catalog.CatalogItemType
 import com.tarazara.app.inventory.InventoryMovementEntity
@@ -23,6 +24,9 @@ enum class BusinessDocumentPostResult {
 
 @Dao
 interface BusinessDocumentDao {
+    @Query("SELECT * FROM business_documents ORDER BY created_at_epoch_millis DESC, id DESC")
+    fun observeDocuments(): Flow<List<BusinessDocumentEntity>>
+
     @Query("SELECT * FROM business_documents WHERE id = :documentId LIMIT 1")
     suspend fun findDocument(documentId: Long): BusinessDocumentEntity?
 

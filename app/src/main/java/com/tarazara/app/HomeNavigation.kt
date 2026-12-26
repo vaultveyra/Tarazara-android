@@ -7,24 +7,25 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 
-private enum class HomeSection { CATALOG, INVENTORY }
+private enum class HomeSection { CATALOG, INVENTORY, DOCUMENTS }
 
 @Composable
 fun TarazaraHomeApp() {
     var selectedSection by rememberSaveable { mutableStateOf(HomeSection.CATALOG.name) }
     var catalogFormOpen by rememberSaveable { mutableStateOf(false) }
+    var documentFormOpen by rememberSaveable { mutableStateOf(false) }
     val section = HomeSection.valueOf(selectedSection)
 
     Scaffold(
         bottomBar = {
-            if (!catalogFormOpen) {
+            if (!catalogFormOpen && !documentFormOpen) {
                 NavigationBar {
                     NavigationBarItem(
                         selected = section == HomeSection.CATALOG,
@@ -38,6 +39,12 @@ fun TarazaraHomeApp() {
                         icon = { Text("⇄") },
                         label = { Text(stringResource(R.string.home_inventory_tab)) }
                     )
+                    NavigationBarItem(
+                        selected = section == HomeSection.DOCUMENTS,
+                        onClick = { selectedSection = HomeSection.DOCUMENTS.name },
+                        icon = { Text("▤") },
+                        label = { Text(stringResource(R.string.home_documents_tab)) }
+                    )
                 }
             }
         }
@@ -48,6 +55,9 @@ fun TarazaraHomeApp() {
                     onFormVisibilityChanged = { catalogFormOpen = it }
                 )
                 HomeSection.INVENTORY -> InventoryLedgerScreen()
+                HomeSection.DOCUMENTS -> BusinessDocumentsScreen(
+                    onFormVisibilityChanged = { documentFormOpen = it }
+                )
             }
         }
     }
