@@ -247,6 +247,13 @@ private fun BusinessDocumentList(
                                 )
                             }
                         }
+                        document.contactDisplayNameSnapshot?.let { contactName ->
+                            Text(
+                                stringResource(R.string.documents_contact_snapshot, contactName),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         Text(
                             stringResource(R.string.documents_currency_code, document.currencyCode),
                             style = MaterialTheme.typography.labelSmall,
