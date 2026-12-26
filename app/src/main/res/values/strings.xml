@@ -136,6 +136,7 @@
     <string name="documents_status_draft">پیش‌نویس</string>
     <string name="documents_status_posted">ثبت نهایی</string>
     <string name="documents_currency_code">کد ارز: %1$s</string>
+    <string name="documents_lines_summary">%1$d ردیف · جمع: %2$s %3$s</string>
     <string name="documents_post_action">ثبت نهایی و اعمال در انبار</string>
     <string name="documents_form_eyebrow">سند جدید · اطلاعات پایه</string>
     <string name="documents_form_title">ایجاد پیش‌نویس فاکتور</string>
