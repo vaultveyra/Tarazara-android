@@ -6,13 +6,25 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.tarazara.app.catalog.CatalogItemEntity
+import com.tarazara.app.contacts.ContactEntity
 
 enum class BusinessDocumentType { PURCHASE, SALE }
 enum class BusinessDocumentStatus { DRAFT, POSTED }
 
 @Entity(
     tableName = "business_documents",
-    indices = [Index(value = ["document_type", "document_number"], unique = true)]
+    foreignKeys = [
+        ForeignKey(
+            entity = ContactEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["contact_id"],
+            onDelete = ForeignKey.RESTRICT
+        )
+    ],
+    indices = [
+        Index(value = ["document_type", "document_number"], unique = true),
+        Index(value = ["contact_id"])
+    ]
 )
 data class BusinessDocumentEntity(
     @PrimaryKey val id: Long,
@@ -22,7 +34,8 @@ data class BusinessDocumentEntity(
     val status: String = BusinessDocumentStatus.DRAFT.name,
     @ColumnInfo(name = "created_at_epoch_millis") val createdAtEpochMillis: Long,
     @ColumnInfo(name = "posted_at_epoch_millis") val postedAtEpochMillis: Long? = null,
-    val note: String = ""
+    val note: String = "",
+    @ColumnInfo(name = "contact_id") val contactId: Long? = null
 )
 
 @Entity(
