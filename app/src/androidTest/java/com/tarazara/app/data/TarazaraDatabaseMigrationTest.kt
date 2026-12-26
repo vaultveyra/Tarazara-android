@@ -8,6 +8,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.tarazara.app.inventory.InventoryMovementEntity
 import com.tarazara.app.inventory.InventoryMovementSaveResult
 import com.tarazara.app.inventory.InventoryMovementType
+import com.tarazara.app.documents.BusinessDocumentCreateResult
+import com.tarazara.app.documents.BusinessDocumentEntity
+import com.tarazara.app.documents.BusinessDocumentLineEntity
+import com.tarazara.app.documents.BusinessDocumentType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -76,7 +80,7 @@ class TarazaraDatabaseMigrationTest {
         }
 
         val migrated = Room.databaseBuilder(context, TarazaraDatabase::class.java, name)
-            .addMigrations(TarazaraDatabase.MIGRATION_2_3)
+            .addMigrations(TarazaraDatabase.MIGRATION_2_3, TarazaraDatabase.MIGRATION_3_4)
             .allowMainThreadQueries()
             .build()
         try {
@@ -103,6 +107,30 @@ class TarazaraDatabaseMigrationTest {
                 )
             )
             assertEquals(4_000_000L, migrated.inventoryMovementDao().getStockMicros(801L))
+
+            assertEquals(
+                BusinessDocumentCreateResult.SAVED,
+                migrated.businessDocumentDao().createDraft(
+                    BusinessDocumentEntity(
+                        id = 803L,
+                        documentType = BusinessDocumentType.PURCHASE.name,
+                        documentNumber = "MIG-P-803",
+                        currencyCode = "TST",
+                        createdAtEpochMillis = 200L
+                    ),
+                    listOf(
+                        BusinessDocumentLineEntity(
+                            id = 804L,
+                            documentId = 803L,
+                            catalogItemId = 801L,
+                            itemNameSnapshot = "کالای باقی‌مانده از نسخه ۲",
+                            unitSnapshot = "عدد",
+                            quantityMicros = 1_000_000L,
+                            unitPriceMinorUnits = 120L
+                        )
+                    )
+                )
+            )
         } finally {
             migrated.close()
             context.deleteDatabase(name)
