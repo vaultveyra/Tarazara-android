@@ -48,6 +48,8 @@ import com.tarazara.app.ui.components.TarazaraOutlinedCard
 import com.tarazara.app.ui.components.TarazaraPrimaryButton
 import com.tarazara.app.ui.components.TarazaraSecondaryButton
 import com.tarazara.app.ui.components.TarazaraSectionHeader
+import com.tarazara.app.ui.components.normalizeAmountInput
+import com.tarazara.app.ui.components.parseWholeAmountOrNull
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -323,7 +325,7 @@ private fun ContactForm(
                         label = { Text(stringResource(R.string.contacts_address)) })
                     OutlinedTextField(postalCode, { postalCode = it }, modifier = Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.contacts_postal_code)) })
-                    OutlinedTextField(creditLimit, { creditLimit = it.filter(Char::isDigit).take(15) },
+                    OutlinedTextField(creditLimit, { creditLimit = normalizeAmountInput(it, maxDigits = 15) },
                         modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.contacts_credit_limit)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                     OutlinedTextField(notes, { notes = it }, modifier = Modifier.fillMaxWidth(),
@@ -357,7 +359,7 @@ private fun ContactForm(
                             address = address,
                             postalCode = postalCode,
                             notes = notes,
-                            creditLimitBaseUnits = creditLimit.toLongOrNull(),
+                            creditLimitBaseUnits = parseWholeAmountOrNull(creditLimit),
                             isActive = active,
                             createdAtEpochMillis = created,
                             updatedAtEpochMillis = now
