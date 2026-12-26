@@ -2,6 +2,8 @@ package com.tarazara.app.documents
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.Embedded
+import androidx.room.Relation
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
@@ -22,10 +24,20 @@ enum class BusinessDocumentPostResult {
     ITEM_NOT_FOUND, INSUFFICIENT_STOCK, STOCK_OVERFLOW
 }
 
+data class BusinessDocumentWithLines(
+    @Embedded val document: BusinessDocumentEntity,
+    @Relation(parentColumn = "id", entityColumn = "document_id")
+    val lines: List<BusinessDocumentLineEntity>
+)
+
 @Dao
 interface BusinessDocumentDao {
     @Query("SELECT * FROM business_documents ORDER BY created_at_epoch_millis DESC, id DESC")
     fun observeDocuments(): Flow<List<BusinessDocumentEntity>>
+
+    @Transaction
+    @Query("SELECT * FROM business_documents ORDER BY created_at_epoch_millis DESC, id DESC")
+    fun observeDocumentsWithLines(): Flow<List<BusinessDocumentWithLines>>
 
     @Query("SELECT * FROM business_documents WHERE id = :documentId LIMIT 1")
     suspend fun findDocument(documentId: Long): BusinessDocumentEntity?
