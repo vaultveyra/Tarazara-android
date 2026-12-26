@@ -167,9 +167,9 @@ interface BusinessDocumentDao {
             )
         }
 
-        if (movements.isNotEmpty()) insertInventoryMovements(movements)
         val updated = markPosted(documentId, postedAtEpochMillis)
-        return if (updated == 1) BusinessDocumentPostResult.POSTED
-        else BusinessDocumentPostResult.ALREADY_POSTED
+        if (updated != 1) return BusinessDocumentPostResult.ALREADY_POSTED
+        if (movements.isNotEmpty()) insertInventoryMovements(movements)
+        return BusinessDocumentPostResult.POSTED
     }
 }
