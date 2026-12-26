@@ -160,4 +160,16 @@
     <string name="documents_not_found">Invoice not found.</string>
     <string name="documents_stock_overflow">The inventory quantity exceeds the supported range.</string>
     <string name="documents_post_failed">The invoice could not be posted.</string>
+
+    <string name="documents_lines_title">Invoice lines</string>
+    <string name="documents_lines_count">%1$d lines</string>
+    <string name="documents_add_line">＋ Add product or service line</string>
+    <string name="documents_line_number">Line %1$d</string>
+    <string name="documents_remove_line">Remove line</string>
+    <string name="documents_line_total">Line amount: %1$s</string>
+    <string name="documents_total_preview">Live line total</string>
+    <string name="documents_total_value">%1$s %2$s</string>
+    <string name="documents_total_precision_hint">Calculated using six-decimal quantities. Monetary rounding and currency minor units remain undecided pending the central currency policy.</string>
+    <string name="documents_currency_short">unit</string>
+
 </resources>
