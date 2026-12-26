@@ -45,6 +45,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.tarazara.app.catalog.CatalogItem
 import com.tarazara.app.catalog.CatalogRepository
+import com.tarazara.app.contacts.ContactRole
+import com.tarazara.app.contacts.ContactWithRoles
 import com.tarazara.app.data.TarazaraDatabase
 import com.tarazara.app.documents.BusinessDocumentCreateResult
 import com.tarazara.app.documents.BusinessDocumentEntity
@@ -76,6 +78,8 @@ fun BusinessDocumentsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
     }
     val catalogItems by catalogRepository.observeItems().collectAsState(initial = emptyList())
     val documents by database.businessDocumentDao().observeDocumentsWithLines().collectAsState(initial = emptyList())
+    val customerContacts by database.contactDao().observeContactsWithRole(ContactRole.CUSTOMER.name).collectAsState(initial = emptyList())
+    val supplierContacts by database.contactDao().observeContactsWithRole(ContactRole.SUPPLIER.name).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var showForm by rememberSaveable { mutableStateOf(false) }
@@ -89,8 +93,9 @@ fun BusinessDocumentsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
             BusinessDocumentForm(
                 modifier = Modifier.padding(padding),
                 items = catalogItems.filter { it.isActive },
+                contacts = (customerContacts + supplierContacts).distinctBy { it.contact.id },
                 onBack = { showForm = false },
-                onSaveDraft = { type, number, currency, note, lines ->
+                onSaveDraft = { type, number, currency, note, contactId, lines ->
                     scope.launch {
                         try {
                             val activeItems = catalogItems.filter { it.isActive }.associateBy { it.id }
@@ -123,7 +128,8 @@ fun BusinessDocumentsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
                                     documentNumber = number,
                                     currencyCode = currency,
                                     createdAtEpochMillis = createdAt,
-                                    note = note
+                                    note = note,
+                                    contactId = contactId
                                 ),
                                 resolvedLines
                             )
@@ -280,13 +286,20 @@ private data class DocumentLineDraft(
 private fun BusinessDocumentForm(
     modifier: Modifier,
     items: List<CatalogItem>,
+    contacts: List<ContactWithRoles>,
     onBack: () -> Unit,
-    onSaveDraft: (BusinessDocumentType, String, String, String, List<DocumentLineDraft>) -> Unit
+    onSaveDraft: (BusinessDocumentType, String, String, String, Long?, List<DocumentLineDraft>) -> Unit
 ) {
     var type by rememberSaveable { mutableStateOf(BusinessDocumentType.SALE.name) }
     var number by rememberSaveable { mutableStateOf("") }
     var currency by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
+    var selectedContactId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var contactMenu by remember { mutableStateOf(false) }
+    LaunchedEffect(type) { selectedContactId = null }
+    val requiredContactRole = if (type == BusinessDocumentType.SALE.name) ContactRole.CUSTOMER.name else ContactRole.SUPPLIER.name
+    val eligibleContacts = contacts.filter { candidate -> candidate.contact.isActive && candidate.roles.any { it.role == requiredContactRole } }
+    val selectedContact = eligibleContacts.firstOrNull { it.contact.id == selectedContactId }
     val lines = remember {
         mutableStateListOf(DocumentLineDraft(id = newPositiveId(), itemId = items.firstOrNull()?.id))
     }
@@ -331,6 +344,47 @@ private fun BusinessDocumentForm(
             label = { Text(stringResource(R.string.documents_currency)) },
             supportingText = { Text(stringResource(R.string.documents_currency_hint)) }
         )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.documents_contact_label), style = MaterialTheme.typography.labelLarge)
+            Surface(
+                modifier = Modifier.fillMaxWidth().clickable { contactMenu = true },
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Text(
+                    selectedContact?.contact?.displayName ?: stringResource(R.string.documents_select_contact),
+                    modifier = Modifier.padding(16.dp),
+                    color = if (selectedContact == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                )
+            }
+            DropdownMenu(expanded = contactMenu, onDismissRequest = { contactMenu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.documents_without_contact)) },
+                    onClick = { selectedContactId = null; contactMenu = false }
+                )
+                eligibleContacts.forEach { candidate ->
+                    DropdownMenuItem(
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(candidate.contact.displayName)
+                                candidate.contact.mobile?.takeIf { it.isNotBlank() }?.let {
+                                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        },
+                        onClick = { selectedContactId = candidate.contact.id; contactMenu = false }
+                    )
+                }
+            }
+            if (eligibleContacts.isEmpty()) {
+                Text(
+                    stringResource(R.string.documents_no_eligible_contacts),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         TarazaraSectionHeader(
             title = stringResource(R.string.documents_lines_title),
             subtitle = stringResource(R.string.documents_lines_count, lines.size)
@@ -379,7 +433,7 @@ private fun BusinessDocumentForm(
             onClick = {
                 onSaveDraft(
                     BusinessDocumentType.valueOf(type), number.trim(),
-                    currency.trim(), note.trim(), lines.toList()
+                    currency.trim(), note.trim(), selectedContactId, lines.toList()
                 )
             },
             modifier = Modifier.fillMaxWidth(),
