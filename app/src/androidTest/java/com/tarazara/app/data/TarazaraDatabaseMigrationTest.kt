@@ -1,33 +1,18 @@
 package com.tarazara.app.data
 
 import android.content.Context
-import androidx.room.Database
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
-import androidx.room.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.tarazara.app.catalog.CatalogCategoryEntity
-import com.tarazara.app.catalog.CatalogItemDao
-import com.tarazara.app.catalog.CatalogItemEntity
-import com.tarazara.app.catalog.CatalogOptionDao
-import com.tarazara.app.catalog.CatalogUnitEntity
+import com.tarazara.app.inventory.InventoryMovementEntity
+import com.tarazara.app.inventory.InventoryMovementSaveResult
 import com.tarazara.app.inventory.InventoryMovementType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
-
-@Database(
-    entities = [CatalogItemEntity::class, CatalogCategoryEntity::class, CatalogUnitEntity::class],
-    version = 2,
-    exportSchema = false
-)
-abstract class LegacyTarazaraDatabaseV2 : RoomDatabase() {
-    abstract fun catalogItemDao(): CatalogItemDao
-    abstract fun catalogOptionDao(): CatalogOptionDao
-}
 
 @RunWith(AndroidJUnit4::class)
 class TarazaraDatabaseMigrationTest {
@@ -37,26 +22,58 @@ class TarazaraDatabaseMigrationTest {
         val name = "tarazara-migration-v2-v3-test.db"
         context.deleteDatabase(name)
 
-        val legacy = Room.databaseBuilder(context, LegacyTarazaraDatabaseV2::class.java, name)
-            .allowMainThreadQueries()
-            .build()
-        val item = CatalogItemEntity(
-            id = 801L,
-            name = "کالای باقی‌مانده از نسخه ۲",
-            type = "STOCK_TRACKED",
-            category = "آزمایشی",
-            sku = "MIG-801",
-            barcode = "801",
-            unit = "عدد",
-            purchasePrice = 120L,
-            salePrice = 180L,
-            minimumStockAlert = 2L,
-            isActive = true
-        )
-        legacy.catalogItemDao().upsert(item)
-        legacy.catalogOptionDao().insertCategory("آزمایشی")
-        legacy.catalogOptionDao().insertUnit("عدد")
-        legacy.close()
+        // Build a real v2 SQLite file directly. This avoids requiring KSP to generate
+        // a second, test-only RoomDatabase implementation in androidTest sources.
+        val legacyFile = context.getDatabasePath(name)
+        legacyFile.parentFile?.mkdirs()
+        val legacy = SQLiteDatabase.openOrCreateDatabase(legacyFile, null)
+        try {
+            legacy.execSQL(
+                """
+                CREATE TABLE catalog_items (
+                    id INTEGER NOT NULL PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    type TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    sku TEXT NOT NULL,
+                    barcode TEXT NOT NULL,
+                    unit TEXT NOT NULL,
+                    purchase_price INTEGER,
+                    sale_price INTEGER NOT NULL,
+                    minimum_stock_alert INTEGER,
+                    is_active INTEGER NOT NULL,
+                    updated_at_epoch_millis INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            legacy.execSQL("CREATE INDEX index_catalog_items_sku ON catalog_items(sku)")
+            legacy.execSQL("CREATE INDEX index_catalog_items_barcode ON catalog_items(barcode)")
+            legacy.execSQL(
+                "CREATE TABLE catalog_categories (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL)"
+            )
+            legacy.execSQL("CREATE UNIQUE INDEX index_catalog_categories_name ON catalog_categories(name)")
+            legacy.execSQL(
+                "CREATE TABLE catalog_units (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL)"
+            )
+            legacy.execSQL("CREATE UNIQUE INDEX index_catalog_units_name ON catalog_units(name)")
+            legacy.execSQL(
+                """
+                INSERT INTO catalog_items (
+                    id, name, type, category, sku, barcode, unit,
+                    purchase_price, sale_price, minimum_stock_alert,
+                    is_active, updated_at_epoch_millis
+                ) VALUES (
+                    801, 'کالای باقی‌مانده از نسخه ۲', 'STOCK_TRACKED', 'آزمایشی',
+                    'MIG-801', '801', 'عدد', 120, 180, 2, 1, 12345
+                )
+                """.trimIndent()
+            )
+            legacy.execSQL("INSERT INTO catalog_categories(name) VALUES ('آزمایشی')")
+            legacy.execSQL("INSERT INTO catalog_units(name) VALUES ('عدد')")
+            legacy.version = 2
+        } finally {
+            legacy.close()
+        }
 
         val migrated = Room.databaseBuilder(context, TarazaraDatabase::class.java, name)
             .addMigrations(TarazaraDatabase.MIGRATION_2_3)
@@ -64,19 +81,20 @@ class TarazaraDatabaseMigrationTest {
             .build()
         try {
             val stored = migrated.catalogItemDao().observeAll().first().single()
-            assertEquals(item.id, stored.id)
-            assertEquals(item.name, stored.name)
-            assertEquals(item.sku, stored.sku)
+            assertEquals(801L, stored.id)
+            assertEquals("کالای باقی‌مانده از نسخه ۲", stored.name)
+            assertEquals("MIG-801", stored.sku)
+            assertEquals(12345L, stored.updatedAtEpochMillis)
             assertEquals(listOf("آزمایشی"), migrated.catalogOptionDao().observeCategories().first())
             assertEquals(listOf("عدد"), migrated.catalogOptionDao().observeUnits().first())
 
-            assertEquals(0L, migrated.inventoryMovementDao().getStockMicros(item.id))
+            assertEquals(0L, migrated.inventoryMovementDao().getStockMicros(801L))
             assertEquals(
-                com.tarazara.app.inventory.InventoryMovementSaveResult.SAVED,
+                InventoryMovementSaveResult.SAVED,
                 migrated.inventoryMovementDao().recordMovement(
-                    com.tarazara.app.inventory.InventoryMovementEntity(
+                    InventoryMovementEntity(
                         id = 802L,
-                        catalogItemId = item.id,
+                        catalogItemId = 801L,
                         movementType = InventoryMovementType.OPENING_IN.name,
                         quantityMicros = 4_000_000L,
                         occurredAtEpochMillis = 100L,
@@ -84,7 +102,7 @@ class TarazaraDatabaseMigrationTest {
                     )
                 )
             )
-            assertEquals(4_000_000L, migrated.inventoryMovementDao().getStockMicros(item.id))
+            assertEquals(4_000_000L, migrated.inventoryMovementDao().getStockMicros(801L))
         } finally {
             migrated.close()
             context.deleteDatabase(name)
