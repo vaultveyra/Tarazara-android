@@ -31,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -65,7 +66,7 @@ import com.tarazara.app.ui.components.TarazaraStatusPill
 private enum class CatalogFilter { ALL, PRODUCTS, SERVICES }
 
 @Composable
-fun TarazaraCatalogApp() {
+fun TarazaraCatalogApp(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val repository = remember(context) {
         CatalogRepository(
@@ -79,6 +80,7 @@ fun TarazaraCatalogApp() {
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var showForm by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(showForm) { onFormVisibilityChanged(showForm) }
     var editingItemId by rememberSaveable { mutableStateOf<Long?>(null) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val editingItem = catalogItems.firstOrNull { it.id == editingItemId }
