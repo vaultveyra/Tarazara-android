@@ -22,7 +22,7 @@ import com.tarazara.app.contacts.ContactRoleEntity
 
 @Database(
     entities = [CatalogItemEntity::class, CatalogCategoryEntity::class, CatalogUnitEntity::class, InventoryMovementEntity::class, BusinessDocumentEntity::class, BusinessDocumentLineEntity::class, ContactEntity::class, ContactRoleEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class TarazaraDatabase : RoomDatabase() {
@@ -113,12 +113,18 @@ abstract class TarazaraDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE business_documents ADD COLUMN contact_display_name_snapshot TEXT")
+            }
+        }
+
         @Volatile private var instance: TarazaraDatabase? = null
 
         fun getInstance(context: Context): TarazaraDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, TarazaraDatabase::class.java, "tarazara.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { instance = it }
             }
