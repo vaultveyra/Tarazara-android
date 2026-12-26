@@ -16,7 +16,7 @@ import java.util.Locale
 import java.util.UUID
 
 enum class BusinessDocumentCreateResult {
-    SAVED, INVALID_DOCUMENT, EMPTY_DOCUMENT, INVALID_LINE, ITEM_NOT_FOUND, DUPLICATE_NUMBER
+    SAVED, INVALID_DOCUMENT, EMPTY_DOCUMENT, INVALID_LINE, ITEM_NOT_FOUND, DUPLICATE_NUMBER, CONTACT_NOT_FOUND, CONTACT_ROLE_MISMATCH
 }
 
 enum class BusinessDocumentPostResult {
@@ -50,6 +50,12 @@ interface BusinessDocumentDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM business_documents WHERE document_type = :type AND document_number = :number)")
     suspend fun hasDocumentNumber(type: String, number: String): Boolean
+
+    @Query("SELECT EXISTS(SELECT 1 FROM contacts WHERE id = :contactId)")
+    suspend fun contactExists(contactId: Long): Boolean
+
+    @Query("SELECT EXISTS(SELECT 1 FROM contact_roles WHERE contact_id = :contactId AND role = :role)")
+    suspend fun contactHasRole(contactId: Long, role: String): Boolean
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertDocument(document: BusinessDocumentEntity)
@@ -89,6 +95,16 @@ interface BusinessDocumentDao {
         if (lines.isEmpty()) return BusinessDocumentCreateResult.EMPTY_DOCUMENT
         if (hasDocumentNumber(type.name, document.documentNumber.trim())) {
             return BusinessDocumentCreateResult.DUPLICATE_NUMBER
+        }
+        if (document.contactId != null) {
+            if (!contactExists(document.contactId)) return BusinessDocumentCreateResult.CONTACT_NOT_FOUND
+            val requiredRole = when (type) {
+                BusinessDocumentType.PURCHASE -> "SUPPLIER"
+                BusinessDocumentType.SALE -> "CUSTOMER"
+            }
+            if (!contactHasRole(document.contactId, requiredRole)) {
+                return BusinessDocumentCreateResult.CONTACT_ROLE_MISMATCH
+            }
         }
 
         for (line in lines) {
