@@ -214,4 +214,8 @@
     <string name="contacts_role_required">حداقل یک نقش برای شخص انتخاب کن.</string>
     <string name="contacts_save_failed">ذخیره پرونده انجام نشد. دوباره تلاش کن.</string>
 
+    <string name="documents_contact_label">طرف حساب (اختیاری)</string>
+    <string name="documents_select_contact">انتخاب مشتری یا تأمین‌کننده</string>
+    <string name="documents_without_contact">بدون طرف حساب</string>
+    <string name="documents_no_eligible_contacts">برای این نوع فاکتور، شخص فعالی با نقش موردنیاز ثبت نشده است.</string>
 </resources>
