@@ -14,18 +14,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 
-private enum class HomeSection { CATALOG, INVENTORY, DOCUMENTS }
+private enum class HomeSection { CATALOG, INVENTORY, DOCUMENTS, CONTACTS }
 
 @Composable
 fun TarazaraHomeApp() {
     var selectedSection by rememberSaveable { mutableStateOf(HomeSection.CATALOG.name) }
     var catalogFormOpen by rememberSaveable { mutableStateOf(false) }
     var documentFormOpen by rememberSaveable { mutableStateOf(false) }
+    var contactFormOpen by rememberSaveable { mutableStateOf(false) }
     val section = HomeSection.valueOf(selectedSection)
 
     Scaffold(
         bottomBar = {
-            if (!catalogFormOpen && !documentFormOpen) {
+            if (!catalogFormOpen && !documentFormOpen && !contactFormOpen) {
                 NavigationBar {
                     NavigationBarItem(
                         selected = section == HomeSection.CATALOG,
@@ -45,6 +46,12 @@ fun TarazaraHomeApp() {
                         icon = { Text("▤") },
                         label = { Text(stringResource(R.string.home_documents_tab)) }
                     )
+                    NavigationBarItem(
+                        selected = section == HomeSection.CONTACTS,
+                        onClick = { selectedSection = HomeSection.CONTACTS.name },
+                        icon = { Text("♙") },
+                        label = { Text(stringResource(R.string.home_contacts_tab)) }
+                    )
                 }
             }
         }
@@ -57,6 +64,9 @@ fun TarazaraHomeApp() {
                 HomeSection.INVENTORY -> InventoryLedgerScreen()
                 HomeSection.DOCUMENTS -> BusinessDocumentsScreen(
                     onFormVisibilityChanged = { documentFormOpen = it }
+                )
+                HomeSection.CONTACTS -> ContactsScreen(
+                    onFormVisibilityChanged = { contactFormOpen = it }
                 )
             }
         }
