@@ -173,4 +173,45 @@
     <string name="documents_total_precision_hint">Calculated using six-decimal quantities. Monetary rounding and currency minor units remain undecided pending the central currency policy.</string>
     <string name="documents_currency_short">unit</string>
 
+
+    <string name="home_contacts_tab">Contacts</string>
+    <string name="contacts_eyebrow">Business relationship management</string>
+    <string name="contacts_title">Contacts &amp; accounts</string>
+    <string name="contacts_subtitle">One profile for customers, suppliers and other parties</string>
+    <string name="contacts_add">＋ Add contact</string>
+    <string name="contacts_search">Search name, company, mobile or national ID</string>
+    <string name="contacts_list_title">Contact directory</string>
+    <string name="contacts_count">%1$d contacts</string>
+    <string name="contacts_empty_title">No contacts yet</string>
+    <string name="contacts_empty_hint">Add your first customer or supplier.</string>
+    <string name="contacts_new_title">New contact</string>
+    <string name="contacts_edit_title">Edit contact profile</string>
+    <string name="contacts_person_type">Person type</string>
+    <string name="contacts_natural">Individual</string>
+    <string name="contacts_legal">Business / legal entity</string>
+    <string name="contacts_display_name">Full name / display title *</string>
+    <string name="contacts_company_name">Company trade name</string>
+    <string name="contacts_representative">Representative</string>
+    <string name="contacts_national_id">National ID</string>
+    <string name="contacts_economic_code">Economic code</string>
+    <string name="contacts_registration_number">Registration number</string>
+    <string name="contacts_roles">Contact roles (select multiple)</string>
+    <string name="contacts_role_customer">Customer</string>
+    <string name="contacts_role_supplier">Supplier</string>
+    <string name="contacts_role_seller">Sales representative</string>
+    <string name="contacts_role_other">Other</string>
+    <string name="contacts_contact_info">Contact details &amp; address</string>
+    <string name="contacts_mobile">Mobile</string>
+    <string name="contacts_phone">Telephone</string>
+    <string name="contacts_email">Email</string>
+    <string name="contacts_address">Address</string>
+    <string name="contacts_postal_code">Postal code</string>
+    <string name="contacts_credit_limit">Credit limit (business base currency unit)</string>
+    <string name="contacts_notes">Profile notes</string>
+    <string name="contacts_save">Save contact profile</string>
+    <string name="contacts_saved">Contact profile saved.</string>
+    <string name="contacts_invalid">The contact name or basic details are invalid.</string>
+    <string name="contacts_role_required">Select at least one role.</string>
+    <string name="contacts_save_failed">The profile could not be saved. Try again.</string>
+
 </resources>
