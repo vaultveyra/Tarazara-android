@@ -160,4 +160,16 @@
     <string name="documents_not_found">فاکتور پیدا نشد.</string>
     <string name="documents_stock_overflow">مقدار موجودی از محدوده مجاز خارج می‌شود.</string>
     <string name="documents_post_failed">ثبت نهایی فاکتور انجام نشد.</string>
+
+    <string name="documents_lines_title">ردیف‌های فاکتور</string>
+    <string name="documents_lines_count">%1$d ردیف</string>
+    <string name="documents_add_line">＋ افزودن ردیف کالا یا خدمت</string>
+    <string name="documents_line_number">ردیف %1$d</string>
+    <string name="documents_remove_line">حذف ردیف</string>
+    <string name="documents_line_total">مبلغ ردیف: %1$s</string>
+    <string name="documents_total_preview">جمع موقت ردیف‌ها</string>
+    <string name="documents_total_value">%1$s %2$s</string>
+    <string name="documents_total_precision_hint">محاسبه با دقت مقدار شش‌رقمی انجام می‌شود؛ گردکردن مالی و واحد خرد ارز تا تعیین سیاست پولی نهایی نشده است.</string>
+    <string name="documents_currency_short">واحد</string>
+
 </resources>
