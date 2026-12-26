@@ -52,6 +52,7 @@ import com.tarazara.app.documents.BusinessDocumentLineEntity
 import com.tarazara.app.documents.BusinessDocumentPostResult
 import com.tarazara.app.documents.BusinessDocumentStatus
 import com.tarazara.app.documents.BusinessDocumentType
+import com.tarazara.app.documents.BusinessDocumentWithLines
 import com.tarazara.app.documents.calculateDocumentLineAmountExact
 import com.tarazara.app.documents.calculateDocumentTotalExact
 import com.tarazara.app.ui.components.TarazaraAmountField
@@ -74,7 +75,7 @@ fun BusinessDocumentsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
         CatalogRepository(database.catalogItemDao(), database.catalogOptionDao())
     }
     val catalogItems by catalogRepository.observeItems().collectAsState(initial = emptyList())
-    val documents by database.businessDocumentDao().observeDocuments().collectAsState(initial = emptyList())
+    val documents by database.businessDocumentDao().observeDocumentsWithLines().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var showForm by rememberSaveable { mutableStateOf(false) }
@@ -173,7 +174,7 @@ fun BusinessDocumentsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
 @Composable
 private fun BusinessDocumentList(
     modifier: Modifier,
-    documents: List<BusinessDocumentEntity>,
+    documents: List<BusinessDocumentWithLines>,
     onCreate: () -> Unit,
     onPost: (BusinessDocumentEntity) -> Unit
 ) {
@@ -207,7 +208,11 @@ private fun BusinessDocumentList(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(documents, key = { it.id }) { document ->
+                items(documents, key = { it.document.id }) { documentWithLines ->
+                    val document = documentWithLines.document
+                    val total = calculateDocumentTotalExact(
+                        documentWithLines.lines.map { it.quantityMicros to it.unitPriceBaseUnits }
+                    )?.stripTrailingZeros()?.toPlainString() ?: "—"
                     TarazaraOutlinedCard(modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -239,6 +244,16 @@ private fun BusinessDocumentList(
                         Text(
                             stringResource(R.string.documents_currency_code, document.currencyCode),
                             style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            stringResource(
+                                R.string.documents_lines_summary,
+                                documentWithLines.lines.size,
+                                total,
+                                document.currencyCode
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (document.status == BusinessDocumentStatus.DRAFT.name) {
