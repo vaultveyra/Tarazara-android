@@ -71,7 +71,7 @@ abstract class TarazaraDatabase : RoomDatabase() {
                         "id INTEGER NOT NULL PRIMARY KEY, document_id INTEGER NOT NULL, " +
                         "catalog_item_id INTEGER NOT NULL, item_name_snapshot TEXT NOT NULL, " +
                         "unit_snapshot TEXT NOT NULL, quantity_micros INTEGER NOT NULL, " +
-                        "unit_price_minor_units INTEGER NOT NULL, " +
+                        "unit_price_base_units INTEGER NOT NULL, " +
                         "FOREIGN KEY(document_id) REFERENCES business_documents(id) ON UPDATE NO ACTION ON DELETE RESTRICT, " +
                         "FOREIGN KEY(catalog_item_id) REFERENCES catalog_items(id) ON UPDATE NO ACTION ON DELETE RESTRICT)"
                 )
