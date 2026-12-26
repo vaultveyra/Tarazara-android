@@ -9,6 +9,7 @@ import com.tarazara.app.catalog.CatalogItemEntity
 import com.tarazara.app.catalog.CatalogItemType
 import com.tarazara.app.inventory.InventoryMovementEntity
 import com.tarazara.app.inventory.InventoryMovementType
+import java.util.Locale
 import java.util.UUID
 
 enum class BusinessDocumentCreateResult {
@@ -80,7 +81,7 @@ interface BusinessDocumentDao {
                 line.itemNameSnapshot.isBlank() ||
                 line.unitSnapshot.isBlank() ||
                 line.quantityMicros <= 0L ||
-                line.unitPriceMinorUnits < 0L
+                line.unitPriceBaseUnits < 0L
             ) return BusinessDocumentCreateResult.INVALID_LINE
             if (findCatalogItem(line.catalogItemId) == null) {
                 return BusinessDocumentCreateResult.ITEM_NOT_FOUND
@@ -91,7 +92,7 @@ interface BusinessDocumentDao {
             document.copy(
                 documentType = type.name,
                 documentNumber = document.documentNumber.trim(),
-                currencyCode = document.currencyCode.trim().uppercase()
+                currencyCode = document.currencyCode.trim().uppercase(Locale.ROOT)
             )
         )
         insertLines(lines)
@@ -122,7 +123,7 @@ interface BusinessDocumentDao {
         val requiredByItem = linkedMapOf<Long, Long>()
         val itemById = linkedMapOf<Long, CatalogItemEntity>()
         for (line in lines) {
-            if (line.quantityMicros <= 0L || line.unitPriceMinorUnits < 0L) {
+            if (line.quantityMicros <= 0L || line.unitPriceBaseUnits < 0L) {
                 return BusinessDocumentPostResult.INVALID_LINE
             }
             val item = itemById[line.catalogItemId] ?: findCatalogItem(line.catalogItemId)
