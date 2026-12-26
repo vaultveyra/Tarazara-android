@@ -126,7 +126,7 @@ class TarazaraDatabaseMigrationTest {
                             itemNameSnapshot = "کالای باقی‌مانده از نسخه ۲",
                             unitSnapshot = "عدد",
                             quantityMicros = 1_000_000L,
-                            unitPriceMinorUnits = 120L
+                            unitPriceBaseUnits = 120L
                         )
                     )
                 )
