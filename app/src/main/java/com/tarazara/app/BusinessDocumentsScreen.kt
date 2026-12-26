@@ -326,6 +326,7 @@ private fun BusinessDocumentForm(
                     index = index + 1,
                     line = line,
                     items = items,
+                    currencyCode = currency,
                     canRemove = lines.size > 1,
                     onChange = { changed -> lines[index] = changed },
                     onRemove = { lines.removeAll { it.id == line.id } }
@@ -382,6 +383,7 @@ private fun DocumentLineEditor(
     index: Int,
     line: DocumentLineDraft,
     items: List<CatalogItem>,
+    currencyCode: String,
     canRemove: Boolean,
     onChange: (DocumentLineDraft) -> Unit,
     onRemove: () -> Unit
@@ -442,7 +444,7 @@ private fun DocumentLineEditor(
             value = line.priceText,
             onValueChange = { onChange(line.copy(priceText = it)) },
             label = stringResource(R.string.documents_unit_price),
-            currencyLabel = stringResource(R.string.documents_currency_short)
+            currencyLabel = currencyCode.ifBlank { "—" }
         )
         Text(
             stringResource(R.string.documents_line_total, lineAmount ?: "—"),
