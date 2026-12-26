@@ -149,6 +149,7 @@ class TarazaraDatabaseMigrationTest {
                     )
                 )
             )
+            assertEquals("تأمین‌کننده مهاجرت", migrated.businessDocumentDao().findDocument(803L)?.contactDisplayNameSnapshot)
         } finally {
             migrated.close()
             context.deleteDatabase(name)
