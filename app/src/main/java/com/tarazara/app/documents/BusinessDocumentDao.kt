@@ -54,6 +54,9 @@ interface BusinessDocumentDao {
     @Query("SELECT EXISTS(SELECT 1 FROM contacts WHERE id = :contactId)")
     suspend fun contactExists(contactId: Long): Boolean
 
+    @Query("SELECT display_name FROM contacts WHERE id = :contactId LIMIT 1")
+    suspend fun findContactDisplayName(contactId: Long): String?
+
     @Query("SELECT EXISTS(SELECT 1 FROM contact_roles WHERE contact_id = :contactId AND role = :role)")
     suspend fun contactHasRole(contactId: Long, role: String): Boolean
 
@@ -96,8 +99,12 @@ interface BusinessDocumentDao {
         if (hasDocumentNumber(type.name, document.documentNumber.trim())) {
             return BusinessDocumentCreateResult.DUPLICATE_NUMBER
         }
+        var contactDisplayNameSnapshot: String? = null
         if (document.contactId != null) {
             if (!contactExists(document.contactId)) return BusinessDocumentCreateResult.CONTACT_NOT_FOUND
+            contactDisplayNameSnapshot = findContactDisplayName(document.contactId)
+                ?.takeIf { it.isNotBlank() }
+                ?: return BusinessDocumentCreateResult.CONTACT_NOT_FOUND
             val requiredRole = when (type) {
                 BusinessDocumentType.PURCHASE -> "SUPPLIER"
                 BusinessDocumentType.SALE -> "CUSTOMER"
@@ -124,7 +131,8 @@ interface BusinessDocumentDao {
             document.copy(
                 documentType = type.name,
                 documentNumber = document.documentNumber.trim(),
-                currencyCode = document.currencyCode.trim().uppercase(Locale.ROOT)
+                currencyCode = document.currencyCode.trim().uppercase(Locale.ROOT),
+                contactDisplayNameSnapshot = contactDisplayNameSnapshot
             )
         )
         insertLines(lines)
