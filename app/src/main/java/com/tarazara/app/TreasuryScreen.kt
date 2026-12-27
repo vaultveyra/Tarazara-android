@@ -45,6 +45,8 @@ import com.tarazara.app.finance.CashAccountEntity
 import com.tarazara.app.finance.CashAccountType
 import com.tarazara.app.finance.TreasuryAccountBalance
 import com.tarazara.app.finance.TreasurySaveResult
+import com.tarazara.app.finance.parseTreasuryStatementDateStartMillis
+import com.tarazara.app.finance.nextTreasuryStatementDayStartMillis
 import com.tarazara.app.finance.TreasuryTransferEntity
 import com.tarazara.app.ui.components.TarazaraOutlinedCard
 import com.tarazara.app.ui.components.TarazaraPrimaryButton
@@ -73,6 +75,10 @@ fun TreasuryScreen(
     val reversals by dao.observeTransferReversals().collectAsState(initial = emptyList())
     val reversedTransferIds = remember(reversals) { reversals.mapNotNull { it.reversalOfTransferId }.toSet() }
     var selectedStatementAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var statementStartDate by rememberSaveable { mutableStateOf("") }
+    var statementEndDate by rememberSaveable { mutableStateOf("") }
+    var statementType by rememberSaveable { mutableStateOf("ALL") }
+    var statementTypeMenu by rememberSaveable { mutableStateOf(false) }
     val statementFlow = remember(dao, selectedStatementAccountId) {
         selectedStatementAccountId?.let { dao.observeAccountStatement(it) } ?: flowOf(emptyList())
     }
@@ -349,34 +355,103 @@ fun TreasuryScreen(
                                 ))
                             }
                             if (selectedStatementAccountId == account.accountId) {
-                                val netMovements = statement.fold(BigDecimal.ZERO) { total, entry ->
+                                val startMillis = if (statementStartDate.isBlank()) null else parseTreasuryStatementDateStartMillis(statementStartDate)
+                                val endDayStartMillis = if (statementEndDate.isBlank()) null else parseTreasuryStatementDateStartMillis(statementEndDate)
+                                val endExclusiveMillis = endDayStartMillis?.let { nextTreasuryStatementDayStartMillis(it) }
+                                val invalidDate = (statementStartDate.isNotBlank() && startMillis == null) ||
+                                    (statementEndDate.isNotBlank() && endDayStartMillis == null) ||
+                                    (startMillis != null && endDayStartMillis != null && startMillis > endDayStartMillis)
+                                val periodEntries = if (invalidDate) emptyList() else statement.filter { entry ->
+                                    (startMillis == null || entry.occurredAtEpochMillis >= startMillis) &&
+                                        (endExclusiveMillis == null || entry.occurredAtEpochMillis < endExclusiveMillis)
+                                }
+                                val visibleEntries = periodEntries.filter { statementType == "ALL" || it.entryType == statementType }
+                                val allNet = statement.fold(BigDecimal.ZERO) { total, entry ->
                                     total.add(BigDecimal.valueOf(entry.signedAmountBaseUnits))
                                 }
-                                val openingBalance = BigDecimal.valueOf(account.balanceBaseUnits).subtract(netMovements)
-                                val inflows = statement.filter { it.signedAmountBaseUnits > 0L }
+                                val historicalOpening = BigDecimal.valueOf(account.balanceBaseUnits).subtract(allNet)
+                                val beforePeriodNet = if (startMillis == null) BigDecimal.ZERO else statement
+                                    .filter { it.occurredAtEpochMillis < startMillis }
                                     .fold(BigDecimal.ZERO) { total, entry -> total.add(BigDecimal.valueOf(entry.signedAmountBaseUnits)) }
-                                val outflows = statement.filter { it.signedAmountBaseUnits < 0L }
+                                val periodOpening = historicalOpening.add(beforePeriodNet)
+                                val periodNet = periodEntries.fold(BigDecimal.ZERO) { total, entry ->
+                                    total.add(BigDecimal.valueOf(entry.signedAmountBaseUnits))
+                                }
+                                val periodClosing = periodOpening.add(periodNet)
+                                val inflows = visibleEntries.filter { it.signedAmountBaseUnits > 0L }
+                                    .fold(BigDecimal.ZERO) { total, entry -> total.add(BigDecimal.valueOf(entry.signedAmountBaseUnits)) }
+                                val outflows = visibleEntries.filter { it.signedAmountBaseUnits < 0L }
                                     .fold(BigDecimal.ZERO) { total, entry -> total.add(BigDecimal.valueOf(entry.signedAmountBaseUnits).abs()) }
                                 TarazaraSectionHeader(title = stringResource(R.string.treasury_statement_title))
-                                Text(stringResource(R.string.treasury_statement_opening, NumberFormat.getIntegerInstance().format(openingBalance)), style = MaterialTheme.typography.bodySmall)
-                                Text(stringResource(R.string.treasury_statement_inflows, NumberFormat.getIntegerInstance().format(inflows)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                                Text(stringResource(R.string.treasury_statement_outflows, NumberFormat.getIntegerInstance().format(outflows)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                                Text(stringResource(R.string.treasury_statement_closing, NumberFormat.getIntegerInstance().format(account.balanceBaseUnits)), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                if (statement.isEmpty()) {
-                                    Text(stringResource(R.string.treasury_statement_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedTextField(
+                                        value = statementStartDate, onValueChange = { statementStartDate = it.take(10) },
+                                        modifier = Modifier.weight(1f), singleLine = true,
+                                        label = { Text(stringResource(R.string.treasury_statement_start_date)) },
+                                        placeholder = { Text(stringResource(R.string.treasury_statement_date_hint)) }
+                                    )
+                                    OutlinedTextField(
+                                        value = statementEndDate, onValueChange = { statementEndDate = it.take(10) },
+                                        modifier = Modifier.weight(1f), singleLine = true,
+                                        label = { Text(stringResource(R.string.treasury_statement_end_date)) },
+                                        placeholder = { Text(stringResource(R.string.treasury_statement_date_hint)) }
+                                    )
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Surface(
+                                        modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                        onClick = { statementTypeMenu = true }
+                                    ) {
+                                        Text(stringResource(statementTypeLabel(statementType)), modifier = Modifier.padding(14.dp),
+                                            style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                    DropdownMenu(expanded = statementTypeMenu, onDismissRequest = { statementTypeMenu = false }) {
+                                        listOf("ALL", "CUSTOMER_RECEIPT", "SUPPLIER_PAYMENT", "OTHER_INCOME", "EXPENSE", "TRANSFER_IN", "TRANSFER_OUT").forEach { type ->
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(statementTypeLabel(type))) },
+                                                onClick = { statementType = type; statementTypeMenu = false }
+                                            )
+                                        }
+                                    }
+                                    TextButton(onClick = {
+                                        statementStartDate = ""
+                                        statementEndDate = ""
+                                        statementType = "ALL"
+                                    }) { Text(stringResource(R.string.treasury_statement_clear_filters)) }
+                                }
+                                if (invalidDate) {
+                                    Text(stringResource(R.string.treasury_statement_invalid_date), color = MaterialTheme.colorScheme.error,
+                                        style = MaterialTheme.typography.bodySmall)
                                 } else {
-                                    statement.forEach { entry ->
-                                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                Text(stringResource(statementEntryLabel(entry.entryType)), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                                                entry.counterpartySnapshot?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                                                entry.referenceSnapshot?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
-                                                if (entry.note.isNotBlank()) Text(entry.note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(Date(entry.occurredAtEpochMillis)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            }
-                                            Column(horizontalAlignment = Alignment.End) {
-                                                Text(NumberFormat.getIntegerInstance().format(kotlin.math.abs(entry.signedAmountBaseUnits)), color = if (entry.signedAmountBaseUnits >= 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
-                                                if (entry.isReversal) Text(stringResource(R.string.treasury_statement_reversal), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                                    Text(stringResource(R.string.treasury_statement_period_opening, NumberFormat.getIntegerInstance().format(periodOpening)),
+                                        style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.treasury_statement_inflows, NumberFormat.getIntegerInstance().format(inflows)),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                    Text(stringResource(R.string.treasury_statement_outflows, NumberFormat.getIntegerInstance().format(outflows)),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                    Text(stringResource(R.string.treasury_statement_period_closing, NumberFormat.getIntegerInstance().format(periodClosing)),
+                                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    if (visibleEntries.isEmpty()) {
+                                        Text(stringResource(R.string.treasury_statement_no_filtered_rows), style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    } else {
+                                        visibleEntries.forEach { entry ->
+                                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text(stringResource(statementEntryLabel(entry.entryType)), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                                    entry.counterpartySnapshot?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                                    entry.referenceSnapshot?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
+                                                    if (entry.note.isNotBlank()) Text(entry.note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(Date(entry.occurredAtEpochMillis)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
+                                                Column(horizontalAlignment = Alignment.End) {
+                                                    Text(NumberFormat.getIntegerInstance().format(kotlin.math.abs(entry.signedAmountBaseUnits)),
+                                                        color = if (entry.signedAmountBaseUnits >= 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                                        fontWeight = FontWeight.SemiBold)
+                                                    if (entry.isReversal) Text(stringResource(R.string.treasury_statement_reversal),
+                                                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                                                }
                                             }
                                         }
                                     }
@@ -468,4 +543,15 @@ private fun statementEntryLabel(type: String): Int = when (type) {
     "TRANSFER_IN" -> R.string.treasury_statement_transfer_in
     "TRANSFER_OUT" -> R.string.treasury_statement_transfer_out
     else -> R.string.treasury_statement_title
+}
+
+
+private fun statementTypeLabel(type: String): Int = when (type) {
+    "CUSTOMER_RECEIPT" -> R.string.finance_type_customer_receipt
+    "SUPPLIER_PAYMENT" -> R.string.finance_type_supplier_payment
+    "OTHER_INCOME" -> R.string.finance_type_other_income
+    "EXPENSE" -> R.string.finance_type_expense
+    "TRANSFER_IN" -> R.string.treasury_statement_transfer_in
+    "TRANSFER_OUT" -> R.string.treasury_statement_transfer_out
+    else -> R.string.treasury_statement_filter_all
 }
