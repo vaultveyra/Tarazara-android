@@ -72,6 +72,8 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
     val database = remember(context) { TarazaraDatabase.getInstance(context) }
     val dao = remember(database) { database.financialTransactionDao() }
     val transactions by dao.observeRecentTransactions().collectAsState(initial = emptyList())
+    val allocationBalances by dao.observeDocumentAllocationBalances().collectAsState(initial = emptyList())
+    val allocationBalanceByDocumentId = remember(allocationBalances) { allocationBalances.associateBy { it.documentId } }
     val documents by database.businessDocumentDao().observeDocumentsWithLines()
         .collectAsState(initial = emptyList())
     val reversals by dao.observeReversals().collectAsState(initial = emptyList())
@@ -283,14 +285,34 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
                                                     style = MaterialTheme.typography.titleMedium,
                                                     fontWeight = FontWeight.SemiBold
                                                 )
+                                                val allocatedAmount = allocationBalanceByDocumentId[documentRow.document.id]
+                                                    ?.allocatedAmountBaseUnits ?: 0L
+                                                val outstandingAmount = invoiceTotal?.let { total -> total - allocatedAmount }
                                                 Text(
                                                     stringResource(
                                                         R.string.finance_invoice_total,
-                                                        invoiceTotal?.let { NumberFormat.getIntegerInstance().format(it) }
-                                                            ?: "—"
+                                                        invoiceTotal?.let { NumberFormat.getIntegerInstance().format(it) } ?: "—"
                                                     ),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Text(
+                                                    stringResource(
+                                                        R.string.finance_invoice_allocated,
+                                                        NumberFormat.getIntegerInstance().format(allocatedAmount)
+                                                    ),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Text(
+                                                    stringResource(
+                                                        R.string.finance_invoice_outstanding,
+                                                        outstandingAmount?.let { NumberFormat.getIntegerInstance().format(it) } ?: "—"
+                                                    ),
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = if (outstandingAmount != null && outstandingAmount < 0L)
+                                                        MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                                                 )
                                                 OutlinedTextField(
                                                     value = allocationAmounts[documentRow.document.id] ?: "",
