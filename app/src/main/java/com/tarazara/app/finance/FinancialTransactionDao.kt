@@ -18,7 +18,7 @@ enum class FinancialTransactionSaveResult {
     ORIGINAL_NOT_FOUND, ORIGINAL_ALREADY_REVERSED, ORIGINAL_IS_REVERSAL,
     DUPLICATE_ID, ALLOCATION_NOT_ALLOWED, ALLOCATION_INVALID, ALLOCATION_EXCEEDS_TRANSACTION,
     DOCUMENT_AMOUNT_NOT_WHOLE_UNIT, DOCUMENT_ALREADY_FULLY_ALLOCATED,
-    TREASURY_ACCOUNT_NOT_FOUND, TREASURY_ACCOUNT_INACTIVE, TREASURY_CURRENCY_MISMATCH, TREASURY_INSUFFICIENT_FUNDS
+    TREASURY_ACCOUNT_NOT_FOUND, TREASURY_ACCOUNT_INACTIVE, TREASURY_CURRENCY_MISMATCH, TREASURY_INSUFFICIENT_FUNDS, TREASURY_ACCOUNT_TYPE_MISMATCH
 }
 
 class FinancialTransactionRejectedException(
@@ -151,6 +151,15 @@ interface FinancialTransactionDao {
             val normalizedCurrency = transaction.currencyCode.trim().uppercase(Locale.ROOT)
             if (account.currencyCode != normalizedCurrency) {
                 return FinancialTransactionSaveResult.TREASURY_CURRENCY_MISMATCH
+            }
+            val expectedAccountType = when (method) {
+                FinancialPaymentMethod.CASH -> CashAccountType.CASH.name
+                FinancialPaymentMethod.CARD, FinancialPaymentMethod.BANK_TRANSFER, FinancialPaymentMethod.CHEQUE ->
+                    CashAccountType.BANK.name
+                FinancialPaymentMethod.OTHER -> null
+            }
+            if (expectedAccountType != null && account.accountType != expectedAccountType) {
+                return FinancialTransactionSaveResult.TREASURY_ACCOUNT_TYPE_MISMATCH
             }
             if ((type == FinancialTransactionType.SUPPLIER_PAYMENT || type == FinancialTransactionType.EXPENSE) &&
                 !account.allowNegativeBalance
