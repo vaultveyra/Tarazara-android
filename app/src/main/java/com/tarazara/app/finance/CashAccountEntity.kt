@@ -45,7 +45,9 @@ data class TreasuryTransferEntity(
     @ColumnInfo(name = "occurred_at_epoch_millis") val occurredAtEpochMillis: Long,
     @ColumnInfo(name = "created_at_epoch_millis") val createdAtEpochMillis: Long,
     val note: String = "",
-    @ColumnInfo(name = "reversal_of_transfer_id") val reversalOfTransferId: Long? = null
+    @ColumnInfo(name = "reversal_of_transfer_id") val reversalOfTransferId: Long? = null,
+    @ColumnInfo(name = "from_account_name_snapshot") val fromAccountNameSnapshot: String? = null,
+    @ColumnInfo(name = "to_account_name_snapshot") val toAccountNameSnapshot: String? = null
 )
 
 data class TreasuryAccountBalance(
