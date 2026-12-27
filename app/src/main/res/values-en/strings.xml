@@ -273,7 +273,7 @@
     <string name="finance_allocation_amount">Amount allocated to this invoice</string>
     <string name="finance_allocation_invalid">Each allocation must be a positive whole-number amount.</string>
     <string name="finance_allocation_exceeds_transaction">The total allocations exceed the receipt or payment amount.</string>
-    <string name="finance_allocation_invoice_full">The allocation exceeds the invoice's outstanding balance.</string>
+    <string name="finance_allocation_invoice_full">The allocation exceeds the outstanding balance of this invoice.</string>
     <string name="finance_allocation_fractional_total">This invoice total cannot be represented in whole currency units without rounding; allocation was rejected.</string>
     <string name="finance_allocation_failed">Invoice allocation failed; no part of the transaction was saved.</string>
 </resources>
