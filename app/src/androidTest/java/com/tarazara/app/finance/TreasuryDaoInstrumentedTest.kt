@@ -61,6 +61,12 @@ class TreasuryDaoInstrumentedTest {
             val cards = treasury.observeAccountsWithBalances().first()
             assertEquals(2, cards.size)
             assertEquals(1_000L, cards.first { it.accountId == 1L }.balanceBaseUnits)
+            val statement = treasury.observeAccountStatement(1L).first()
+            assertEquals(3, statement.size)
+            assertEquals(-300L, statement.first { it.entryType == "EXPENSE" && !it.isReversal }.signedAmountBaseUnits)
+            assertEquals(400L, statement.first { it.entryType == "TRANSFER_OUT" && it.isReversal }.signedAmountBaseUnits)
+            assertEquals(300L, statement.first { it.entryType == "EXPENSE" && it.isReversal }.signedAmountBaseUnits)
+            assertEquals(0L, statement.sumOf { it.signedAmountBaseUnits })
         } finally {
             db.close()
         }
