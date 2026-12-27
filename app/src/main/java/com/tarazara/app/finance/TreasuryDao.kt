@@ -8,6 +8,17 @@ import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 import java.util.Locale
 
+data class TreasuryStatementEntry(
+    val entryId: Long,
+    val occurredAtEpochMillis: Long,
+    val entryType: String,
+    val signedAmountBaseUnits: Long,
+    val counterpartySnapshot: String?,
+    val referenceSnapshot: String?,
+    val note: String,
+    val isReversal: Boolean
+)
+
 enum class TreasurySaveResult {
     SAVED, INVALID_ACCOUNT, DUPLICATE_ID, ACCOUNT_NOT_FOUND, ACCOUNT_INACTIVE,
     CURRENCY_MISMATCH, SAME_ACCOUNT, INSUFFICIENT_FUNDS, TRANSFER_NOT_FOUND,
