@@ -343,4 +343,22 @@
     <string name="treasury_statement_period_opening">مانده ابتدای دوره: %1$s</string>
     <string name="treasury_statement_period_closing">مانده انتهای دوره: %1$s</string>
     <string name="treasury_statement_no_filtered_rows">در این بازه و با این فیلتر، گردش قابل نمایشی وجود ندارد.</string>
+    <string name="treasury_export_csv">خروجی CSV</string>
+    <string name="treasury_export_pdf">خروجی PDF</string>
+    <string name="treasury_export_saved">گزارش با موفقیت ذخیره شد.</string>
+    <string name="treasury_export_failed">ذخیره گزارش انجام نشد. مقصد ذخیره‌سازی را بررسی کن.</string>
+    <string name="treasury_export_all_period">تمام سوابق</string>
+    <string name="treasury_export_period">از %1$s تا %2$s</string>
+    <string name="treasury_export_type">نوع گردش</string>
+    <string name="treasury_export_account">حساب</string>
+    <string name="treasury_export_opening">مانده ابتدای دوره</string>
+    <string name="treasury_export_inflows">جمع ورودی</string>
+    <string name="treasury_export_outflows">جمع خروجی</string>
+    <string name="treasury_export_closing">مانده انتهای دوره</string>
+    <string name="treasury_export_date">تاریخ</string>
+    <string name="treasury_export_movement_type">نوع گردش</string>
+    <string name="treasury_export_counterparty">طرف حساب</string>
+    <string name="treasury_export_reference">شماره مرجع</string>
+    <string name="treasury_export_note">شرح</string>
+    <string name="treasury_export_amount">مبلغ</string>
 </resources>
