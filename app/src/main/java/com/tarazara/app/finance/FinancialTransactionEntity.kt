@@ -16,12 +16,14 @@ enum class FinancialPaymentMethod { CASH, CARD, BANK_TRANSFER, CHEQUE, OTHER }
     foreignKeys = [
         ForeignKey(entity = ContactEntity::class, parentColumns = ["id"], childColumns = ["contact_id"], onDelete = ForeignKey.RESTRICT),
         ForeignKey(entity = BusinessDocumentEntity::class, parentColumns = ["id"], childColumns = ["document_id"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = CashAccountEntity::class, parentColumns = ["id"], childColumns = ["cash_account_id"], onDelete = ForeignKey.RESTRICT),
         ForeignKey(entity = FinancialTransactionEntity::class, parentColumns = ["id"], childColumns = ["reversal_of_transaction_id"], onDelete = ForeignKey.RESTRICT)
     ],
     indices = [
         Index(value = ["occurred_at_epoch_millis"]),
         Index(value = ["contact_id", "occurred_at_epoch_millis"]),
         Index(value = ["document_id"]),
+        Index(value = ["cash_account_id"]),
         Index(value = ["reversal_of_transaction_id"], unique = true)
     ]
 )
