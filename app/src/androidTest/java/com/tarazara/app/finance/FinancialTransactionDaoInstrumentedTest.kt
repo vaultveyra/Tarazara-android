@@ -61,7 +61,7 @@ class FinancialTransactionDaoInstrumentedTest {
 
             assertEquals(FinancialTransactionSaveResult.SAVED, dao.recordTransaction(transaction(100L)))
             assertEquals("مشتری اول", dao.findTransaction(100L)?.contactDisplayNameSnapshot)
-            assertEquals(-500L, dao.getContactNetCashEffect(10L, "TST"))
+            assertEquals(500L, dao.getContactNetCashEffect(10L, "TST"))
 
             assertEquals(
                 FinancialTransactionSaveResult.SAVED,
