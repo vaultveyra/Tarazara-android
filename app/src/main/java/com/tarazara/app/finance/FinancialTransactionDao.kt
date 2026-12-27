@@ -20,6 +20,10 @@ enum class FinancialTransactionSaveResult {
     DOCUMENT_AMOUNT_NOT_WHOLE_UNIT, DOCUMENT_ALREADY_FULLY_ALLOCATED
 }
 
+class FinancialTransactionRejectedException(
+    val result: FinancialTransactionSaveResult
+) : IllegalStateException("Financial transaction rejected: $result")
+
 @Dao
 interface FinancialTransactionDao {
     @Query("SELECT * FROM financial_transactions ORDER BY occurred_at_epoch_millis DESC, id DESC LIMIT 100")
@@ -138,6 +142,31 @@ interface FinancialTransactionDao {
                 documentNumberSnapshot = documentNumberSnapshot
             )
         )
+        return FinancialTransactionSaveResult.SAVED
+    }
+
+    /**
+     * Saves a receipt/payment and all its invoice allocations atomically.
+     * Throwing on any invalid allocation makes Room roll back the whole operation.
+     */
+    @Transaction
+    suspend fun recordTransactionWithAllocations(
+        transaction: FinancialTransactionEntity,
+        allocations: List<FinancialTransactionAllocationEntity>
+    ): FinancialTransactionSaveResult {
+        val transactionResult = recordTransaction(transaction)
+        if (transactionResult != FinancialTransactionSaveResult.SAVED) {
+            throw FinancialTransactionRejectedException(transactionResult)
+        }
+        for (allocation in allocations) {
+            if (allocation.transactionId != transaction.id) {
+                throw FinancialTransactionRejectedException(FinancialTransactionSaveResult.ALLOCATION_INVALID)
+            }
+            val allocationResult = allocateToDocument(allocation)
+            if (allocationResult != FinancialTransactionSaveResult.SAVED) {
+                throw FinancialTransactionRejectedException(allocationResult)
+            }
+        }
         return FinancialTransactionSaveResult.SAVED
     }
 

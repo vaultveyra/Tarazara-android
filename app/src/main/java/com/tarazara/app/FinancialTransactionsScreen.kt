@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,6 +43,11 @@ import androidx.compose.ui.unit.dp
 import com.tarazara.app.contacts.ContactRole
 import com.tarazara.app.data.TarazaraDatabase
 import com.tarazara.app.finance.FinancialPaymentMethod
+import com.tarazara.app.documents.BusinessDocumentStatus
+import com.tarazara.app.documents.BusinessDocumentType
+import com.tarazara.app.documents.BusinessDocumentWithLines
+import com.tarazara.app.finance.FinancialTransactionAllocationEntity
+import com.tarazara.app.finance.FinancialTransactionRejectedException
 import com.tarazara.app.finance.FinancialTransactionEntity
 import com.tarazara.app.finance.FinancialTransactionSaveResult
 import com.tarazara.app.finance.FinancialTransactionType
@@ -57,6 +63,8 @@ import java.text.NumberFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 @Composable
 fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
@@ -64,6 +72,8 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
     val database = remember(context) { TarazaraDatabase.getInstance(context) }
     val dao = remember(database) { database.financialTransactionDao() }
     val transactions by dao.observeRecentTransactions().collectAsState(initial = emptyList())
+    val documents by database.businessDocumentDao().observeDocumentsWithLines()
+        .collectAsState(initial = emptyList())
     val reversals by dao.observeReversals().collectAsState(initial = emptyList())
     val reversedIds = remember(reversals) { reversals.mapNotNull { it.reversalOfTransactionId }.toSet() }
     val customers by database.contactDao().observeContactsWithRole(ContactRole.CUSTOMER.name)
@@ -77,6 +87,7 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
     var amountText by rememberSaveable { mutableStateOf("") }
     var currencyCode by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
+    val allocationAmounts = remember { mutableStateMapOf<Long, String>() }
     var selectedContactId by rememberSaveable { mutableStateOf<Long?>(null) }
     var typeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var methodMenuExpanded by rememberSaveable { mutableStateOf(false) }
@@ -93,6 +104,17 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
     }
     val selectedContact = eligibleContacts.firstOrNull { it.contact.id == selectedContactId }
     LaunchedEffect(showForm) { onFormVisibilityChanged(showForm) }
+    LaunchedEffect(typeName, selectedContactId, currencyCode) { allocationAmounts.clear() }
+    val eligibleDocuments = documents.filter { row ->
+        row.document.status == BusinessDocumentStatus.POSTED.name &&
+            row.document.contactId == selectedContactId &&
+            row.document.currencyCode == currencyCode.trim().uppercase(Locale.ROOT) &&
+            when (type) {
+                FinancialTransactionType.CUSTOMER_RECEIPT -> row.document.documentType == BusinessDocumentType.SALE.name
+                FinancialTransactionType.SUPPLIER_PAYMENT -> row.document.documentType == BusinessDocumentType.PURCHASE.name
+                else -> false
+            }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -232,6 +254,62 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
                             }
                         }
                     }
+
+                    if ((type == FinancialTransactionType.CUSTOMER_RECEIPT ||
+                            type == FinancialTransactionType.SUPPLIER_PAYMENT) &&
+                        selectedContactId != null && currencyCode.matches(Regex("[A-Z]{3}"))
+                    ) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                TarazaraSectionHeader(
+                                    title = stringResource(R.string.finance_invoice_allocation_title),
+                                    subtitle = stringResource(R.string.finance_invoice_allocation_hint)
+                                )
+                                if (eligibleDocuments.isEmpty()) {
+                                    TarazaraOutlinedCard {
+                                        Text(
+                                            stringResource(R.string.finance_invoice_allocation_none),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                } else {
+                                    eligibleDocuments.forEach { documentRow ->
+                                        val invoiceTotal = documentTotalBaseUnits(documentRow)
+                                        TarazaraOutlinedCard {
+                                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Text(
+                                                    documentRow.document.documentNumber,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                                Text(
+                                                    stringResource(
+                                                        R.string.finance_invoice_total,
+                                                        invoiceTotal?.let { NumberFormat.getIntegerInstance().format(it) }
+                                                            ?: "—"
+                                                    ),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                OutlinedTextField(
+                                                    value = allocationAmounts[documentRow.document.id] ?: "",
+                                                    onValueChange = {
+                                                        allocationAmounts[documentRow.document.id] =
+                                                            normalizeAmountInput(it, maxDigits = 15)
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    singleLine = true,
+                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                    label = { Text(stringResource(R.string.finance_allocation_amount)) }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     item {
                         TarazaraOutlinedCard {
                             OutlinedTextField(
@@ -256,32 +334,57 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
                                     } else {
                                         scope.launch {
                                             val now = System.currentTimeMillis()
-                                            val result = runCatching {
-                                                dao.recordTransaction(
-                                                    FinancialTransactionEntity(
-                                                        id = (UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE).coerceAtLeast(1L),
-                                                        transactionType = type.name,
-                                                        paymentMethod = method.name,
-                                                        amountBaseUnits = amount,
-                                                        currencyCode = currencyCode,
-                                                        occurredAtEpochMillis = now,
-                                                        createdAtEpochMillis = now,
-                                                        contactId = selectedContactId,
-                                                        note = note.trim()
-                                                    )
+                                            val transactionId = (UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE).coerceAtLeast(1L)
+                                            val transaction = FinancialTransactionEntity(
+                                                id = transactionId,
+                                                transactionType = type.name,
+                                                paymentMethod = method.name,
+                                                amountBaseUnits = amount,
+                                                currencyCode = currencyCode,
+                                                occurredAtEpochMillis = now,
+                                                createdAtEpochMillis = now,
+                                                contactId = selectedContactId,
+                                                note = note.trim()
+                                            )
+                                            val invalidAllocationInput = allocationAmounts.values.any { value ->
+                                                value.isNotBlank() && (parseWholeAmountOrNull(value)?.let { it <= 0L } != false)
+                                            }
+                                            val allocations = allocationAmounts.entries.mapNotNull { (documentId, value) ->
+                                                val allocationAmount = parseWholeAmountOrNull(value)
+                                                if (value.isBlank() || allocationAmount == null || allocationAmount <= 0L) null
+                                                else FinancialTransactionAllocationEntity(
+                                                    id = (UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE).coerceAtLeast(1L),
+                                                    transactionId = transactionId,
+                                                    documentId = documentId,
+                                                    amountBaseUnits = allocationAmount,
+                                                    currencyCode = currencyCode,
+                                                    createdAtEpochMillis = now
                                                 )
-                                            }.getOrNull()
+                                            }
+                                            if (invalidAllocationInput) {
+                                                snackbar.showSnackbar(context.getString(R.string.finance_allocation_invalid))
+                                                return@launch
+                                            }
+                                            val operation = runCatching {
+                                                dao.recordTransactionWithAllocations(transaction, allocations)
+                                            }
+                                            val result = operation.getOrNull()
+                                            val rejected = operation.exceptionOrNull() as? FinancialTransactionRejectedException
                                             if (result == FinancialTransactionSaveResult.SAVED) {
                                                 amountText = ""
                                                 note = ""
                                                 selectedContactId = null
+                                                allocationAmounts.clear()
                                                 showForm = false
                                                 snackbar.showSnackbar(context.getString(R.string.finance_saved))
                                             } else {
-                                                val message = when (result) {
+                                                val message = when (rejected?.result ?: result) {
                                                     FinancialTransactionSaveResult.CONTACT_INACTIVE -> R.string.finance_contact_inactive
                                                     FinancialTransactionSaveResult.CONTACT_ROLE_MISMATCH -> R.string.finance_contact_role_mismatch
-                                                    else -> R.string.finance_save_failed
+                                                    FinancialTransactionSaveResult.ALLOCATION_EXCEEDS_TRANSACTION -> R.string.finance_allocation_exceeds_transaction
+                                                    FinancialTransactionSaveResult.DOCUMENT_ALREADY_FULLY_ALLOCATED -> R.string.finance_allocation_invoice_full
+                                                    FinancialTransactionSaveResult.DOCUMENT_AMOUNT_NOT_WHOLE_UNIT -> R.string.finance_allocation_fractional_total
+                                                    else -> if (allocations.isNotEmpty()) R.string.finance_allocation_failed else R.string.finance_save_failed
                                                 }
                                                 snackbar.showSnackbar(context.getString(message))
                                             }
@@ -412,6 +515,18 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
             }
         )
     }
+}
+
+private fun documentTotalBaseUnits(document: BusinessDocumentWithLines): Long? = try {
+    document.lines.fold(BigDecimal.ZERO) { total, line ->
+        total.add(
+            BigDecimal.valueOf(line.quantityMicros)
+                .multiply(BigDecimal.valueOf(line.unitPriceBaseUnits))
+                .divide(BigDecimal.valueOf(1_000_000L), 12, RoundingMode.UNNECESSARY)
+        )
+    }.longValueExact()
+} catch (_: ArithmeticException) {
+    null
 }
 
 @Composable

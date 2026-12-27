@@ -194,6 +194,17 @@ class FinancialTransactionDaoInstrumentedTest {
             assertEquals(FinancialTransactionSaveResult.ALLOCATION_EXCEEDS_TRANSACTION,
                 dao.allocateToDocument(alloc(62L, 50L, 30L, 200L)))
             assertEquals(FinancialTransactionSaveResult.SAVED, dao.recordTransaction(transaction(70L, amount = 300L)))
+            val rejected = runCatching {
+                dao.recordTransactionWithAllocations(
+                    transaction(80L, amount = 300L),
+                    listOf(alloc(81L, 80L, 30L, 201L))
+                )
+            }.exceptionOrNull()
+            assertEquals(
+                FinancialTransactionSaveResult.DOCUMENT_ALREADY_FULLY_ALLOCATED,
+                (rejected as FinancialTransactionRejectedException).result
+            )
+            assertEquals(null, dao.findTransaction(80L))
             assertEquals(FinancialTransactionSaveResult.DOCUMENT_ALREADY_FULLY_ALLOCATED,
                 dao.allocateToDocument(alloc(71L, 70L, 30L, 201L)))
             assertEquals(FinancialTransactionSaveResult.SAVED, dao.reverseTransaction(50L, 51L, 300L, 300L, "برگشت دریافت"))

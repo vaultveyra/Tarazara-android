@@ -266,4 +266,14 @@
     <string name="finance_reversal_note">Reversed from receipts and payments ledger</string>
     <string name="finance_reversal_saved">Reversal entry saved.</string>
     <string name="finance_reversal_failed">The reversal could not be saved; the transaction may already be reversed.</string>
+    <string name="finance_invoice_allocation_title">Allocate to invoices</string>
+    <string name="finance_invoice_allocation_hint">Split this receipt or payment across multiple invoices. Leave an amount blank to skip that invoice.</string>
+    <string name="finance_invoice_allocation_none">No posted invoice is available for this contact and currency.</string>
+    <string name="finance_invoice_total">Invoice total: %1$s</string>
+    <string name="finance_allocation_amount">Amount allocated to this invoice</string>
+    <string name="finance_allocation_invalid">Each allocation must be a positive whole-number amount.</string>
+    <string name="finance_allocation_exceeds_transaction">The total allocations exceed the receipt or payment amount.</string>
+    <string name="finance_allocation_invoice_full">The allocation exceeds the invoice's outstanding balance.</string>
+    <string name="finance_allocation_fractional_total">This invoice total cannot be represented in whole currency units without rounding; allocation was rejected.</string>
+    <string name="finance_allocation_failed">Invoice allocation failed; no part of the transaction was saved.</string>
 </resources>
