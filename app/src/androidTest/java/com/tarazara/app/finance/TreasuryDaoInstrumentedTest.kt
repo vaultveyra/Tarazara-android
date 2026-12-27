@@ -67,6 +67,46 @@ class TreasuryDaoInstrumentedTest {
     }
 
     @Test
+    fun reversingSpentTreasuryIncomeCannotOverdrawProtectedAccount() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, TarazaraDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val treasury = db.treasuryDao()
+            assertEquals(TreasurySaveResult.SAVED, treasury.createAccount(
+                CashAccountEntity(1L, "صندوق", CashAccountType.CASH.name, "TST", 0L, false, true, 100L)
+            ))
+            val finance = db.financialTransactionDao()
+            assertEquals(FinancialTransactionSaveResult.SAVED, finance.recordTransaction(
+                FinancialTransactionEntity(
+                    id = 40L, transactionType = FinancialTransactionType.OTHER_INCOME.name,
+                    paymentMethod = FinancialPaymentMethod.CASH.name, amountBaseUnits = 500L,
+                    currencyCode = "TST", occurredAtEpochMillis = 200L, createdAtEpochMillis = 200L,
+                    cashAccountId = 1L, note = "درآمد"
+                )
+            ))
+            assertEquals(FinancialTransactionSaveResult.SAVED, finance.recordTransaction(
+                FinancialTransactionEntity(
+                    id = 41L, transactionType = FinancialTransactionType.EXPENSE.name,
+                    paymentMethod = FinancialPaymentMethod.CASH.name, amountBaseUnits = 400L,
+                    currencyCode = "TST", occurredAtEpochMillis = 210L, createdAtEpochMillis = 210L,
+                    cashAccountId = 1L, note = "هزینه از درآمد"
+                )
+            ))
+            assertEquals(100L, treasury.getAccountBalanceBaseUnits(1L))
+            assertEquals(
+                FinancialTransactionSaveResult.TREASURY_INSUFFICIENT_FUNDS,
+                finance.reverseTransaction(40L, 42L, 220L, 220L, "برگشت درآمد خرج‌شده")
+            )
+            assertEquals(100L, treasury.getAccountBalanceBaseUnits(1L))
+            assertEquals(false, finance.transactionExists(42L))
+            assertEquals(false, finance.hasReversal(40L))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun inactiveOrWrongCurrencyAccountsRejectNewFinancialEntries() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, TarazaraDatabase::class.java)
