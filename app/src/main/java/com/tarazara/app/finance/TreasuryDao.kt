@@ -48,6 +48,12 @@ interface TreasuryDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertTransfer(transfer: TreasuryTransferEntity)
 
+    @Query("SELECT * FROM treasury_transfers ORDER BY occurred_at_epoch_millis DESC, id DESC LIMIT 50")
+    fun observeRecentTransfers(): Flow<List<TreasuryTransferEntity>>
+
+    @Query("SELECT * FROM treasury_transfers WHERE reversal_of_transfer_id IS NOT NULL")
+    fun observeTransferReversals(): Flow<List<TreasuryTransferEntity>>
+
     @Query("SELECT * FROM treasury_transfers WHERE id = :id LIMIT 1")
     suspend fun findTransfer(id: Long): TreasuryTransferEntity?
 
