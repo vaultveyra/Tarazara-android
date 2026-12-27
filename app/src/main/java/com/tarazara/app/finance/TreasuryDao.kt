@@ -105,7 +105,7 @@ interface TreasuryDao {
             val balance = getAccountBalanceBaseUnits(from.id) ?: return TreasurySaveResult.ACCOUNT_NOT_FOUND
             if (balance < transfer.amountBaseUnits) return TreasurySaveResult.INSUFFICIENT_FUNDS
         }
-        insertTransfer(transfer.copy(currencyCode = currency, note = transfer.note.trim()))
+        insertTransfer(transfer.copy(currencyCode = currency, note = transfer.note.trim(), fromAccountNameSnapshot = from.name, toAccountNameSnapshot = to.name))
         return TreasurySaveResult.SAVED
     }
 
@@ -137,7 +137,9 @@ interface TreasuryDao {
                 occurredAtEpochMillis = occurredAtEpochMillis,
                 createdAtEpochMillis = createdAtEpochMillis,
                 note = note.trim(),
-                reversalOfTransferId = original.id
+                reversalOfTransferId = original.id,
+                fromAccountNameSnapshot = original.toAccountNameSnapshot,
+                toAccountNameSnapshot = original.fromAccountNameSnapshot
             )
         )
         return TreasurySaveResult.SAVED
