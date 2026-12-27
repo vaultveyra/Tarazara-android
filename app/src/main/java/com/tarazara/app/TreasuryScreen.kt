@@ -52,7 +52,9 @@ import com.tarazara.app.ui.components.TarazaraSecondaryButton
 import com.tarazara.app.ui.components.TarazaraSectionHeader
 import com.tarazara.app.ui.components.normalizeAmountInput
 import com.tarazara.app.ui.components.parseWholeAmountOrNull
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Date
 import java.util.Locale
@@ -70,6 +72,11 @@ fun TreasuryScreen(
     val transfers by dao.observeRecentTransfers().collectAsState(initial = emptyList())
     val reversals by dao.observeTransferReversals().collectAsState(initial = emptyList())
     val reversedTransferIds = remember(reversals) { reversals.mapNotNull { it.reversalOfTransferId }.toSet() }
+    var selectedStatementAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val statementFlow = remember(dao, selectedStatementAccountId) {
+        selectedStatementAccountId?.let { dao.observeAccountStatement(it) } ?: flowOf(emptyList())
+    }
+    val statement by statementFlow.collectAsState(initial = emptyList())
 
     var showAccountForm by rememberSaveable { mutableStateOf(false) }
     var showTransferForm by rememberSaveable { mutableStateOf(false) }
