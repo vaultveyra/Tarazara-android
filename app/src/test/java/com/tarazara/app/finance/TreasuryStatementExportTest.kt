@@ -7,6 +7,7 @@ import org.junit.Test
 class TreasuryStatementExportTest {
     private fun sample() = TreasuryStatementExportData(
         title = "دفتر حساب",
+        isRtl = true,
         accountLabel = "حساب",
         accountName = "بانک مرکزی",
         currencyCode = "IRR",
