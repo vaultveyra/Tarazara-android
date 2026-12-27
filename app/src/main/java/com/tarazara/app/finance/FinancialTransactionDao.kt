@@ -51,6 +51,9 @@ interface FinancialTransactionDao {
     @Query("SELECT EXISTS(SELECT 1 FROM contact_roles WHERE contact_id = :contactId AND role = :role)")
     suspend fun contactHasRole(contactId: Long, role: String): Boolean
 
+    @Query("SELECT name FROM treasury_accounts WHERE id = :accountId LIMIT 1")
+    suspend fun findTreasuryAccountName(accountId: Long): String?
+
     @Query("SELECT * FROM treasury_accounts WHERE id = :accountId LIMIT 1")
     suspend fun findTreasuryAccount(accountId: Long): CashAccountEntity?
 
@@ -185,7 +188,8 @@ interface FinancialTransactionDao {
                 paymentMethod = method.name,
                 currencyCode = transaction.currencyCode.trim().uppercase(Locale.ROOT),
                 contactDisplayNameSnapshot = contactSnapshot,
-                documentNumberSnapshot = documentNumberSnapshot
+                documentNumberSnapshot = documentNumberSnapshot,
+                cashAccountNameSnapshot = transaction.cashAccountId?.let { findTreasuryAccountName(it) }
             )
         )
         return FinancialTransactionSaveResult.SAVED
