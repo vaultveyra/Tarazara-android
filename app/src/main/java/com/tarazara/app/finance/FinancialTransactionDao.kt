@@ -145,8 +145,8 @@ interface FinancialTransactionDao {
 
     @Query(
         "SELECT COALESCE(SUM(CASE WHEN reversal_of_transaction_id IS NOT NULL THEN " +
-            "CASE WHEN transaction_type IN ('CUSTOMER_RECEIPT','OTHER_INCOME') THEN amount_base_units ELSE -amount_base_units END " +
-            "ELSE CASE WHEN transaction_type IN ('CUSTOMER_RECEIPT','OTHER_INCOME') THEN -amount_base_units ELSE amount_base_units END END), 0) " +
+            "CASE WHEN transaction_type IN ('CUSTOMER_RECEIPT','OTHER_INCOME') THEN -amount_base_units ELSE amount_base_units END " +
+            "ELSE CASE WHEN transaction_type IN ('CUSTOMER_RECEIPT','OTHER_INCOME') THEN amount_base_units ELSE -amount_base_units END END), 0) " +
             "FROM financial_transactions WHERE contact_id = :contactId AND currency_code = :currencyCode"
     )
     suspend fun getContactNetCashEffect(contactId: Long, currencyCode: String): Long
