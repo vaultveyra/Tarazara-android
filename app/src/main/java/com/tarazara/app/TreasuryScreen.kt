@@ -646,6 +646,7 @@ private fun buildTreasuryExportData(
     }
     return TreasuryStatementExportData(
         title = context.getString(R.string.treasury_statement_title),
+        isRtl = context.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL,
         accountLabel = context.getString(R.string.treasury_export_account),
         accountName = accountName,
         currencyCode = currencyCode,
