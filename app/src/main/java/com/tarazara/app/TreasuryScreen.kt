@@ -24,6 +24,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,13 +50,20 @@ import com.tarazara.app.finance.TreasurySaveResult
 import com.tarazara.app.finance.parseTreasuryStatementDateStartMillis
 import com.tarazara.app.finance.nextTreasuryStatementDayStartMillis
 import com.tarazara.app.finance.TreasuryTransferEntity
+import com.tarazara.app.finance.TreasuryStatementEntry
+import com.tarazara.app.finance.TreasuryStatementExportData
+import com.tarazara.app.finance.TreasuryStatementExportRow
+import com.tarazara.app.finance.buildTreasuryStatementCsv
+import com.tarazara.app.finance.buildTreasuryStatementPdf
 import com.tarazara.app.ui.components.TarazaraOutlinedCard
 import com.tarazara.app.ui.components.TarazaraPrimaryButton
 import com.tarazara.app.ui.components.TarazaraSecondaryButton
 import com.tarazara.app.ui.components.TarazaraSectionHeader
 import com.tarazara.app.ui.components.normalizeAmountInput
 import com.tarazara.app.ui.components.parseWholeAmountOrNull
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.text.NumberFormat
@@ -101,6 +110,41 @@ fun TreasuryScreen(
     var pendingTransferReversal by remember { mutableStateOf<TreasuryTransferEntity?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var pendingStatementExport by remember { mutableStateOf<TreasuryStatementExportData?>(null) }
+    val csvExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        val exportData = pendingStatementExport
+        pendingStatementExport = null
+        if (uri != null && exportData != null) {
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { it.write(buildTreasuryStatementCsv(exportData)) }
+                            ?: error("Unable to open CSV destination")
+                    }
+                    snackbar.showSnackbar(context.getString(R.string.treasury_export_saved))
+                } catch (_: Exception) {
+                    snackbar.showSnackbar(context.getString(R.string.treasury_export_failed))
+                }
+            }
+        }
+    }
+    val pdfExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val exportData = pendingStatementExport
+        pendingStatementExport = null
+        if (uri != null && exportData != null) {
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { it.write(buildTreasuryStatementPdf(exportData)) }
+                            ?: error("Unable to open PDF destination")
+                    }
+                    snackbar.showSnackbar(context.getString(R.string.treasury_export_saved))
+                } catch (_: Exception) {
+                    snackbar.showSnackbar(context.getString(R.string.treasury_export_failed))
+                }
+            }
+        }
+    }
     val activeAccounts = accounts.filter { it.isActive }
     val selectedFrom = activeAccounts.firstOrNull { it.accountId == fromAccountId }
     val eligibleDestinations = activeAccounts.filter {
@@ -420,6 +464,26 @@ fun TreasuryScreen(
                                         statementType = "ALL"
                                     }) { Text(stringResource(R.string.treasury_statement_clear_filters)) }
                                 }
+                                if (!invalidDate) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        TextButton(onClick = {
+                                            pendingStatementExport = buildTreasuryExportData(
+                                                context, account.name, account.currencyCode, statementStartDate, statementEndDate,
+                                                context.getString(statementTypeLabel(statementType)), periodOpening, inflows, outflows,
+                                                periodClosing, visibleEntries
+                                            )
+                                            csvExportLauncher.launch("tarazara_${safeExportFileName(account.name)}_statement.csv")
+                                        }) { Text(stringResource(R.string.treasury_export_csv)) }
+                                        TextButton(onClick = {
+                                            pendingStatementExport = buildTreasuryExportData(
+                                                context, account.name, account.currencyCode, statementStartDate, statementEndDate,
+                                                context.getString(statementTypeLabel(statementType)), periodOpening, inflows, outflows,
+                                                periodClosing, visibleEntries
+                                            )
+                                            pdfExportLauncher.launch("tarazara_${safeExportFileName(account.name)}_statement.pdf")
+                                        }) { Text(stringResource(R.string.treasury_export_pdf)) }
+                                    }
+                                }
                                 if (invalidDate) {
                                     Text(stringResource(R.string.treasury_statement_invalid_date), color = MaterialTheme.colorScheme.error,
                                         style = MaterialTheme.typography.bodySmall)
@@ -534,7 +598,6 @@ fun TreasuryScreen(
 }
 
 
-@Composable
 private fun statementEntryLabel(type: String): Int = when (type) {
     "CUSTOMER_RECEIPT" -> R.string.finance_type_customer_receipt
     "SUPPLIER_PAYMENT" -> R.string.finance_type_supplier_payment
@@ -554,4 +617,65 @@ private fun statementTypeLabel(type: String): Int = when (type) {
     "TRANSFER_IN" -> R.string.treasury_statement_transfer_in
     "TRANSFER_OUT" -> R.string.treasury_statement_transfer_out
     else -> R.string.treasury_statement_filter_all
+}
+
+private fun safeExportFileName(value: String): String =
+    value.replace(Regex("[^\\p{L}\\p{N}-]+"), "_").trim('_').ifBlank { "account" }
+
+private fun buildTreasuryExportData(
+    context: android.content.Context,
+    accountName: String,
+    currencyCode: String,
+    startDate: String,
+    endDate: String,
+    typeLabel: String,
+    opening: BigDecimal,
+    inflows: BigDecimal,
+    outflows: BigDecimal,
+    closing: BigDecimal,
+    entries: List<TreasuryStatementEntry>
+): TreasuryStatementExportData {
+    val numberFormat = NumberFormat.getIntegerInstance()
+    val dateFormat = java.text.DateFormat.getDateTimeInstance(
+        java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, Locale.getDefault()
+    )
+    val period = if (startDate.isBlank() && endDate.isBlank()) {
+        context.getString(R.string.treasury_export_all_period)
+    } else {
+        context.getString(R.string.treasury_export_period, startDate.ifBlank { "—" }, endDate.ifBlank { "—" })
+    }
+    return TreasuryStatementExportData(
+        title = context.getString(R.string.treasury_statement_title),
+        accountLabel = context.getString(R.string.treasury_export_account),
+        accountName = accountName,
+        currencyCode = currencyCode,
+        periodLabel = "$period · ${context.getString(R.string.treasury_export_type)}: $typeLabel",
+        openingLabel = context.getString(R.string.treasury_export_opening),
+        openingBalance = numberFormat.format(opening),
+        inflowsLabel = context.getString(R.string.treasury_export_inflows),
+        inflows = numberFormat.format(inflows),
+        outflowsLabel = context.getString(R.string.treasury_export_outflows),
+        outflows = numberFormat.format(outflows),
+        closingLabel = context.getString(R.string.treasury_export_closing),
+        closingBalance = numberFormat.format(closing),
+        dateHeader = context.getString(R.string.treasury_export_date),
+        typeHeader = context.getString(R.string.treasury_export_movement_type),
+        counterpartyHeader = context.getString(R.string.treasury_export_counterparty),
+        referenceHeader = context.getString(R.string.treasury_export_reference),
+        noteHeader = context.getString(R.string.treasury_export_note),
+        amountHeader = context.getString(R.string.treasury_export_amount),
+        reversalLabel = context.getString(R.string.treasury_statement_reversal),
+        entries = entries.map { entry ->
+            val sign = if (entry.signedAmountBaseUnits >= 0L) "+" else "−"
+            TreasuryStatementExportRow(
+                date = dateFormat.format(Date(entry.occurredAtEpochMillis)),
+                type = context.getString(statementEntryLabel(entry.entryType)),
+                counterparty = entry.counterpartySnapshot.orEmpty(),
+                reference = entry.referenceSnapshot.orEmpty(),
+                note = entry.note,
+                amount = sign + numberFormat.format(kotlin.math.abs(entry.signedAmountBaseUnits)) + " " + currencyCode,
+                reversalLabel = if (entry.isReversal) context.getString(R.string.treasury_statement_reversal) else ""
+            )
+        }
+    )
 }
