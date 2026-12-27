@@ -19,10 +19,12 @@ import com.tarazara.app.documents.BusinessDocumentLineEntity
 import com.tarazara.app.contacts.ContactDao
 import com.tarazara.app.contacts.ContactEntity
 import com.tarazara.app.contacts.ContactRoleEntity
+import com.tarazara.app.finance.FinancialTransactionDao
+import com.tarazara.app.finance.FinancialTransactionEntity
 
 @Database(
-    entities = [CatalogItemEntity::class, CatalogCategoryEntity::class, CatalogUnitEntity::class, InventoryMovementEntity::class, BusinessDocumentEntity::class, BusinessDocumentLineEntity::class, ContactEntity::class, ContactRoleEntity::class],
-    version = 6,
+    entities = [CatalogItemEntity::class, CatalogCategoryEntity::class, CatalogUnitEntity::class, InventoryMovementEntity::class, BusinessDocumentEntity::class, BusinessDocumentLineEntity::class, ContactEntity::class, ContactRoleEntity::class, FinancialTransactionEntity::class],
+    version = 7,
     exportSchema = true
 )
 abstract class TarazaraDatabase : RoomDatabase() {
@@ -31,6 +33,7 @@ abstract class TarazaraDatabase : RoomDatabase() {
     abstract fun inventoryMovementDao(): InventoryMovementDao
     abstract fun businessDocumentDao(): BusinessDocumentDao
     abstract fun contactDao(): ContactDao
+    abstract fun financialTransactionDao(): FinancialTransactionDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -119,12 +122,33 @@ abstract class TarazaraDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS financial_transactions (" +
+                        "id INTEGER NOT NULL PRIMARY KEY, transaction_type TEXT NOT NULL, " +
+                        "payment_method TEXT NOT NULL, amount_base_units INTEGER NOT NULL, " +
+                        "currency_code TEXT NOT NULL, occurred_at_epoch_millis INTEGER NOT NULL, " +
+                        "created_at_epoch_millis INTEGER NOT NULL, contact_id INTEGER, " +
+                        "contact_display_name_snapshot TEXT, document_id INTEGER, " +
+                        "document_number_snapshot TEXT, reversal_of_transaction_id INTEGER, note TEXT NOT NULL, " +
+                        "FOREIGN KEY(contact_id) REFERENCES contacts(id) ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                        "FOREIGN KEY(document_id) REFERENCES business_documents(id) ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                        "FOREIGN KEY(reversal_of_transaction_id) REFERENCES financial_transactions(id) ON UPDATE NO ACTION ON DELETE RESTRICT)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_financial_transactions_occurred_at_epoch_millis ON financial_transactions(occurred_at_epoch_millis)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_financial_transactions_contact_id_occurred_at_epoch_millis ON financial_transactions(contact_id, occurred_at_epoch_millis)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_financial_transactions_document_id ON financial_transactions(document_id)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_financial_transactions_reversal_of_transaction_id ON financial_transactions(reversal_of_transaction_id)")
+            }
+        }
+
         @Volatile private var instance: TarazaraDatabase? = null
 
         fun getInstance(context: Context): TarazaraDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, TarazaraDatabase::class.java, "tarazara.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build()
                     .also { instance = it }
             }
