@@ -340,6 +340,48 @@ fun TreasuryScreen(
                                     Text(account.currencyCode, style = MaterialTheme.typography.labelSmall)
                                 }
                             }
+                            TextButton(onClick = {
+                                selectedStatementAccountId = if (selectedStatementAccountId == account.accountId) null else account.accountId
+                            }) {
+                                Text(stringResource(
+                                    if (selectedStatementAccountId == account.accountId) R.string.treasury_hide_statement
+                                    else R.string.treasury_view_statement
+                                ))
+                            }
+                            if (selectedStatementAccountId == account.accountId) {
+                                val netMovements = statement.fold(BigDecimal.ZERO) { total, entry ->
+                                    total.add(BigDecimal.valueOf(entry.signedAmountBaseUnits))
+                                }
+                                val openingBalance = BigDecimal.valueOf(account.balanceBaseUnits).subtract(netMovements)
+                                val inflows = statement.filter { it.signedAmountBaseUnits > 0L }
+                                    .fold(BigDecimal.ZERO) { total, entry -> total.add(BigDecimal.valueOf(entry.signedAmountBaseUnits)) }
+                                val outflows = statement.filter { it.signedAmountBaseUnits < 0L }
+                                    .fold(BigDecimal.ZERO) { total, entry -> total.add(BigDecimal.valueOf(entry.signedAmountBaseUnits).abs()) }
+                                TarazaraSectionHeader(title = stringResource(R.string.treasury_statement_title))
+                                Text(stringResource(R.string.treasury_statement_opening, NumberFormat.getIntegerInstance().format(openingBalance)), style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.treasury_statement_inflows, NumberFormat.getIntegerInstance().format(inflows)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                Text(stringResource(R.string.treasury_statement_outflows, NumberFormat.getIntegerInstance().format(outflows)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.treasury_statement_closing, NumberFormat.getIntegerInstance().format(account.balanceBaseUnits)), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                if (statement.isEmpty()) {
+                                    Text(stringResource(R.string.treasury_statement_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                } else {
+                                    statement.forEach { entry ->
+                                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(stringResource(statementEntryLabel(entry.entryType)), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                                entry.counterpartySnapshot?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                                entry.referenceSnapshot?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
+                                                if (entry.note.isNotBlank()) Text(entry.note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(Date(entry.occurredAtEpochMillis)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            Column(horizontalAlignment = Alignment.End) {
+                                                Text(NumberFormat.getIntegerInstance().format(kotlin.math.abs(entry.signedAmountBaseUnits)), color = if (entry.signedAmountBaseUnits >= 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+                                                if (entry.isReversal) Text(stringResource(R.string.treasury_statement_reversal), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     stringResource(if (account.isActive) R.string.treasury_account_active else R.string.treasury_account_inactive),
@@ -414,4 +456,16 @@ fun TreasuryScreen(
             }
         )
     }
+}
+
+
+@Composable
+private fun statementEntryLabel(type: String): Int = when (type) {
+    "CUSTOMER_RECEIPT" -> R.string.finance_type_customer_receipt
+    "SUPPLIER_PAYMENT" -> R.string.finance_type_supplier_payment
+    "OTHER_INCOME" -> R.string.finance_type_other_income
+    "EXPENSE" -> R.string.finance_type_expense
+    "TRANSFER_IN" -> R.string.treasury_statement_transfer_in
+    "TRANSFER_OUT" -> R.string.treasury_statement_transfer_out
+    else -> R.string.treasury_statement_title
 }
