@@ -285,3 +285,11 @@
 - کنترل سقف مبلغ تراکنش و مانده فاکتور در تراکنش Room و محاسبه دقیق مبلغ فاکتور؛ مبالغ غیرقابل نمایش در واحد صحیح پولی بدون گردکردن رد می‌شوند.
 - برگشت تراکنش، ردیف‌های جبرانی منفی برای تخصیص‌ها ثبت می‌کند و سابقه اصلی را تغییر نمی‌دهد.
 - مهاجرت پایگاه داده نسخه ۷ به ۸. وضعیت: در انتظار CI و آزمون دستگاه؛ رابط انتخاب فاکتور هنوز در مرحله بعدی است.
+
+
+## Unreleased — Live invoice allocation balances
+- Added a reactive Room projection for net allocated amounts per invoice, including compensating allocation rows and legacy direct-linked transaction reversals.
+- The receipts/payments screen now displays invoice total, amount already allocated, and the live outstanding amount for each eligible posted invoice.
+- Negative outstanding values are surfaced as an error state rather than hidden by clamping, preserving visibility of any historical over-allocation.
+- Added instrumentation assertions for multi-invoice partial allocations and for balances returning to zero after reversal.
+- Invoice allocation remains atomic and DAO validation remains authoritative; UI display is informational and does not replace transactional validation.
