@@ -334,4 +334,13 @@
     <string name="finance_treasury_insufficient_funds">The selected account has insufficient funds for this payment.</string>
     <string name="finance_treasury_account_invalid">The selected account is inactive or its currency does not match.</string>
 
+    <string name="treasury_statement_start_date">From date</string>
+    <string name="treasury_statement_end_date">To date</string>
+    <string name="treasury_statement_date_hint">YYYY-MM-DD</string>
+    <string name="treasury_statement_filter_all">All movements</string>
+    <string name="treasury_statement_clear_filters">Clear</string>
+    <string name="treasury_statement_invalid_date">Invalid date. Use YYYY-MM-DD and ensure the start date is not after the end date.</string>
+    <string name="treasury_statement_period_opening">Period opening balance: %1$s</string>
+    <string name="treasury_statement_period_closing">Period closing balance: %1$s</string>
+    <string name="treasury_statement_no_filtered_rows">No movements match this date range and filter.</string>
 </resources>
