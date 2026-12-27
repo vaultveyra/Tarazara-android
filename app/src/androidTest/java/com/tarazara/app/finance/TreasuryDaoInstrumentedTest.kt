@@ -77,6 +77,15 @@ class TreasuryDaoInstrumentedTest {
                 CashAccountEntity(1L, "صندوق", CashAccountType.CASH.name, "TST", 0L, false, true, 100L)
             ))
             val finance = db.financialTransactionDao()
+            val wrongAccountType = finance.recordTransaction(
+                FinancialTransactionEntity(
+                    id = 29L, transactionType = FinancialTransactionType.OTHER_INCOME.name,
+                    paymentMethod = FinancialPaymentMethod.BANK_TRANSFER.name, amountBaseUnits = 100L,
+                    currencyCode = "TST", occurredAtEpochMillis = 190L, createdAtEpochMillis = 190L,
+                    cashAccountId = 1L
+                )
+            )
+            assertEquals(FinancialTransactionSaveResult.TREASURY_ACCOUNT_TYPE_MISMATCH, wrongAccountType)
             val wrongCurrency = finance.recordTransaction(
                 FinancialTransactionEntity(
                     id = 30L, transactionType = FinancialTransactionType.OTHER_INCOME.name,
