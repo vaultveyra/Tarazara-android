@@ -155,4 +155,52 @@ class FinancialTransactionDaoInstrumentedTest {
             db.close()
         }
     }
+
+    @Test
+    fun invoiceAllocationsSupportPartialMultiInvoiceAndReverseWithoutMutation() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, TarazaraDatabase::class.java).allowMainThreadQueries().build()
+        try {
+            db.contactDao().saveContact(contact(10L, "مشتری"), setOf(ContactRole.CUSTOMER))
+            db.catalogItemDao().upsert(CatalogItemEntity(
+                id = 20L, name = "خدمت", type = "SERVICE", category = "عمومی", sku = "ALLOC-20",
+                barcode = "", unit = "عدد", purchasePrice = null, salePrice = 500L,
+                minimumStockAlert = null, isActive = true
+            ))
+            val docs = db.businessDocumentDao()
+            for (documentId in listOf(30L, 40L)) {
+                assertEquals(BusinessDocumentCreateResult.SAVED, docs.createDraft(
+                    BusinessDocumentEntity(
+                        id = documentId, documentType = BusinessDocumentType.SALE.name,
+                        documentNumber = "SALE-$documentId", currencyCode = "TST",
+                        createdAtEpochMillis = 150L, contactId = 10L
+                    ),
+                    listOf(BusinessDocumentLineEntity(
+                        id = documentId + 1L, documentId = documentId, catalogItemId = 20L,
+                        itemNameSnapshot = "خدمت", unitSnapshot = "عدد",
+                        quantityMicros = 1_000_000L, unitPriceBaseUnits = 500L
+                    ))
+                ))
+                assertEquals(BusinessDocumentPostResult.POSTED, docs.postDocument(documentId, 160L))
+            }
+            val dao = db.financialTransactionDao()
+            assertEquals(FinancialTransactionSaveResult.SAVED, dao.recordTransaction(transaction(50L, amount = 800L)))
+            fun alloc(id: Long, tx: Long, doc: Long, amount: Long) = FinancialTransactionAllocationEntity(
+                id = id, transactionId = tx, documentId = doc, amountBaseUnits = amount,
+                currencyCode = "TST", createdAtEpochMillis = 220L
+            )
+            assertEquals(FinancialTransactionSaveResult.SAVED, dao.allocateToDocument(alloc(60L, 50L, 30L, 300L)))
+            assertEquals(FinancialTransactionSaveResult.SAVED, dao.allocateToDocument(alloc(61L, 50L, 40L, 400L)))
+            assertEquals(FinancialTransactionSaveResult.ALLOCATION_EXCEEDS_TRANSACTION,
+                dao.allocateToDocument(alloc(62L, 50L, 30L, 200L)))
+            assertEquals(FinancialTransactionSaveResult.SAVED, dao.recordTransaction(transaction(70L, amount = 300L)))
+            assertEquals(FinancialTransactionSaveResult.DOCUMENT_ALREADY_FULLY_ALLOCATED,
+                dao.allocateToDocument(alloc(71L, 70L, 30L, 201L)))
+            assertEquals(FinancialTransactionSaveResult.SAVED, dao.reverseTransaction(50L, 51L, 300L, 300L, "برگشت دریافت"))
+            assertEquals(0L, dao.getDocumentAllocatedAmount(30L))
+            assertEquals(0L, dao.getDocumentAllocatedAmount(40L))
+            assertEquals(300L, dao.findAllocation(60L)?.amountBaseUnits)
+        } finally { db.close() }
+    }
+
 }

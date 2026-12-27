@@ -89,7 +89,7 @@ class TarazaraDatabaseMigrationTest {
         }
 
         val migrated = Room.databaseBuilder(context, TarazaraDatabase::class.java, name)
-            .addMigrations(TarazaraDatabase.MIGRATION_2_3, TarazaraDatabase.MIGRATION_3_4, TarazaraDatabase.MIGRATION_4_5, TarazaraDatabase.MIGRATION_5_6, TarazaraDatabase.MIGRATION_6_7)
+            .addMigrations(TarazaraDatabase.MIGRATION_2_3, TarazaraDatabase.MIGRATION_3_4, TarazaraDatabase.MIGRATION_4_5, TarazaraDatabase.MIGRATION_5_6, TarazaraDatabase.MIGRATION_6_7, TarazaraDatabase.MIGRATION_7_8)
             .allowMainThreadQueries()
             .build()
         try {

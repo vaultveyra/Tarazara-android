@@ -7,13 +7,17 @@ import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 import java.util.Locale
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.util.UUID
 
 enum class FinancialTransactionSaveResult {
     SAVED, INVALID_TRANSACTION, CONTACT_NOT_FOUND, CONTACT_INACTIVE,
     CONTACT_ROLE_MISMATCH, DOCUMENT_NOT_FOUND, DOCUMENT_NOT_POSTED,
     DOCUMENT_TYPE_MISMATCH, DOCUMENT_CONTACT_MISMATCH, CURRENCY_MISMATCH,
     ORIGINAL_NOT_FOUND, ORIGINAL_ALREADY_REVERSED, ORIGINAL_IS_REVERSAL,
-    DUPLICATE_ID
+    DUPLICATE_ID, ALLOCATION_NOT_ALLOWED, ALLOCATION_INVALID, ALLOCATION_EXCEEDS_TRANSACTION,
+    DOCUMENT_AMOUNT_NOT_WHOLE_UNIT, DOCUMENT_ALREADY_FULLY_ALLOCATED
 }
 
 @Dao
@@ -47,6 +51,27 @@ interface FinancialTransactionDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertTransaction(transaction: FinancialTransactionEntity)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAllocation(allocation: FinancialTransactionAllocationEntity)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAllocations(allocations: List<FinancialTransactionAllocationEntity>)
+
+    @Query("SELECT * FROM financial_transaction_allocations WHERE transaction_id = :transactionId AND reversal_of_allocation_id IS NULL ORDER BY id")
+    suspend fun findOriginalAllocations(transactionId: Long): List<FinancialTransactionAllocationEntity>
+
+    @Query("SELECT COALESCE(SUM(amount_base_units), 0) FROM financial_transaction_allocations WHERE transaction_id = :transactionId")
+    suspend fun getTransactionAllocatedAmount(transactionId: Long): Long
+
+    @Query("SELECT COALESCE(SUM(amount_base_units), 0) FROM financial_transaction_allocations WHERE document_id = :documentId")
+    suspend fun getDocumentAllocatedAmount(documentId: Long): Long
+
+    @Query("SELECT * FROM business_document_lines WHERE document_id = :documentId ORDER BY id")
+    suspend fun findDocumentLinesForAllocation(documentId: Long): List<com.tarazara.app.documents.BusinessDocumentLineEntity>
+
+    @Query("SELECT * FROM financial_transaction_allocations WHERE id = :id LIMIT 1")
+    suspend fun findAllocation(id: Long): FinancialTransactionAllocationEntity?
 
     @Transaction
     suspend fun recordTransaction(transaction: FinancialTransactionEntity): FinancialTransactionSaveResult {
@@ -128,6 +153,18 @@ interface FinancialTransactionDao {
             return FinancialTransactionSaveResult.INVALID_TRANSACTION
         }
         if (transactionExists(reversalId)) return FinancialTransactionSaveResult.DUPLICATE_ID
+        val originalAllocations = findOriginalAllocations(originalId)
+        val compensatingAllocations = originalAllocations.map { allocation ->
+            var allocationId = UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE
+            if (allocationId == 0L) allocationId = 1L
+            FinancialTransactionAllocationEntity(
+                id = allocationId, transactionId = reversalId, documentId = allocation.documentId,
+                amountBaseUnits = -allocation.amountBaseUnits, currencyCode = allocation.currencyCode,
+                createdAtEpochMillis = createdAtEpochMillis,
+                documentNumberSnapshot = allocation.documentNumberSnapshot,
+                reversalOfAllocationId = allocation.id
+            )
+        }
         insertTransaction(
             original.copy(
                 id = reversalId,
@@ -137,6 +174,64 @@ interface FinancialTransactionDao {
                 note = note.trim().ifBlank { "Reversal of " + original.id }
             )
         )
+        if (compensatingAllocations.isNotEmpty()) insertAllocations(compensatingAllocations)
+        return FinancialTransactionSaveResult.SAVED
+    }
+
+    @Transaction
+    suspend fun allocateToDocument(allocation: FinancialTransactionAllocationEntity): FinancialTransactionSaveResult {
+        if (allocation.id <= 0L || allocation.amountBaseUnits <= 0L ||
+            !allocation.currencyCode.matches(Regex("[A-Za-z]{3}")) ||
+            allocation.createdAtEpochMillis <= 0L || allocation.reversalOfAllocationId != null
+        ) return FinancialTransactionSaveResult.ALLOCATION_INVALID
+        if (findAllocation(allocation.id) != null) return FinancialTransactionSaveResult.DUPLICATE_ID
+        val transaction = findTransaction(allocation.transactionId)
+            ?: return FinancialTransactionSaveResult.ALLOCATION_NOT_ALLOWED
+        if (transaction.reversalOfTransactionId != null || hasReversal(transaction.id)) {
+            return FinancialTransactionSaveResult.ALLOCATION_NOT_ALLOWED
+        }
+        val type = runCatching { FinancialTransactionType.valueOf(transaction.transactionType) }.getOrNull()
+            ?: return FinancialTransactionSaveResult.ALLOCATION_NOT_ALLOWED
+        val expectedType = when (type) {
+            FinancialTransactionType.CUSTOMER_RECEIPT -> "SALE"
+            FinancialTransactionType.SUPPLIER_PAYMENT -> "PURCHASE"
+            else -> return FinancialTransactionSaveResult.ALLOCATION_NOT_ALLOWED
+        }
+        val document = findDocument(allocation.documentId)
+            ?: return FinancialTransactionSaveResult.DOCUMENT_NOT_FOUND
+        if (document.status != "POSTED") return FinancialTransactionSaveResult.DOCUMENT_NOT_POSTED
+        if (document.documentType != expectedType) return FinancialTransactionSaveResult.DOCUMENT_TYPE_MISMATCH
+        if (transaction.contactId == null || document.contactId != transaction.contactId) {
+            return FinancialTransactionSaveResult.DOCUMENT_CONTACT_MISMATCH
+        }
+        val currency = transaction.currencyCode.uppercase(Locale.ROOT)
+        if (allocation.currencyCode.uppercase(Locale.ROOT) != currency || document.currencyCode != currency) {
+            return FinancialTransactionSaveResult.CURRENCY_MISMATCH
+        }
+        val nextTransactionAllocated = runCatching {
+            Math.addExact(getTransactionAllocatedAmount(transaction.id), allocation.amountBaseUnits)
+        }.getOrNull() ?: return FinancialTransactionSaveResult.ALLOCATION_EXCEEDS_TRANSACTION
+        if (nextTransactionAllocated > transaction.amountBaseUnits) {
+            return FinancialTransactionSaveResult.ALLOCATION_EXCEEDS_TRANSACTION
+        }
+        val lines = findDocumentLinesForAllocation(document.id)
+        if (lines.isEmpty()) return FinancialTransactionSaveResult.DOCUMENT_AMOUNT_NOT_WHOLE_UNIT
+        val documentTotal = try {
+            lines.fold(BigDecimal.ZERO) { sum, line ->
+                sum.add(BigDecimal.valueOf(line.quantityMicros)
+                    .multiply(BigDecimal.valueOf(line.unitPriceBaseUnits))
+                    .divide(BigDecimal.valueOf(1_000_000L), 12, RoundingMode.UNNECESSARY))
+            }.longValueExact()
+        } catch (_: ArithmeticException) {
+            return FinancialTransactionSaveResult.DOCUMENT_AMOUNT_NOT_WHOLE_UNIT
+        }
+        val nextDocumentAllocated = runCatching {
+            Math.addExact(getDocumentAllocatedAmount(document.id), allocation.amountBaseUnits)
+        }.getOrNull() ?: return FinancialTransactionSaveResult.DOCUMENT_ALREADY_FULLY_ALLOCATED
+        if (nextDocumentAllocated > documentTotal) {
+            return FinancialTransactionSaveResult.DOCUMENT_ALREADY_FULLY_ALLOCATED
+        }
+        insertAllocation(allocation.copy(currencyCode = currency, documentNumberSnapshot = document.documentNumber))
         return FinancialTransactionSaveResult.SAVED
     }
 

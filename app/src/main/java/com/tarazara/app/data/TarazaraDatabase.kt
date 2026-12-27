@@ -21,10 +21,11 @@ import com.tarazara.app.contacts.ContactEntity
 import com.tarazara.app.contacts.ContactRoleEntity
 import com.tarazara.app.finance.FinancialTransactionDao
 import com.tarazara.app.finance.FinancialTransactionEntity
+import com.tarazara.app.finance.FinancialTransactionAllocationEntity
 
 @Database(
-    entities = [CatalogItemEntity::class, CatalogCategoryEntity::class, CatalogUnitEntity::class, InventoryMovementEntity::class, BusinessDocumentEntity::class, BusinessDocumentLineEntity::class, ContactEntity::class, ContactRoleEntity::class, FinancialTransactionEntity::class],
-    version = 7,
+    entities = [CatalogItemEntity::class, CatalogCategoryEntity::class, CatalogUnitEntity::class, InventoryMovementEntity::class, BusinessDocumentEntity::class, BusinessDocumentLineEntity::class, ContactEntity::class, ContactRoleEntity::class, FinancialTransactionEntity::class, FinancialTransactionAllocationEntity::class],
+    version = 8,
     exportSchema = true
 )
 abstract class TarazaraDatabase : RoomDatabase() {
@@ -143,12 +144,30 @@ abstract class TarazaraDatabase : RoomDatabase() {
             }
         }
 
+
+        internal val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS financial_transaction_allocations (" +
+                        "id INTEGER NOT NULL PRIMARY KEY, transaction_id INTEGER NOT NULL, document_id INTEGER NOT NULL, " +
+                        "amount_base_units INTEGER NOT NULL, currency_code TEXT NOT NULL, created_at_epoch_millis INTEGER NOT NULL, " +
+                        "document_number_snapshot TEXT, reversal_of_allocation_id INTEGER, " +
+                        "FOREIGN KEY(transaction_id) REFERENCES financial_transactions(id) ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                        "FOREIGN KEY(document_id) REFERENCES business_documents(id) ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                        "FOREIGN KEY(reversal_of_allocation_id) REFERENCES financial_transaction_allocations(id) ON UPDATE NO ACTION ON DELETE RESTRICT)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_financial_transaction_allocations_transaction_id_document_id ON financial_transaction_allocations(transaction_id, document_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_financial_transaction_allocations_document_id_created_at_epoch_millis ON financial_transaction_allocations(document_id, created_at_epoch_millis)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_financial_transaction_allocations_reversal_of_allocation_id ON financial_transaction_allocations(reversal_of_allocation_id)")
+            }
+        }
+
         @Volatile private var instance: TarazaraDatabase? = null
 
         fun getInstance(context: Context): TarazaraDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, TarazaraDatabase::class.java, "tarazara.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .build()
                     .also { instance = it }
             }
