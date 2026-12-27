@@ -14,7 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 
-private enum class HomeSection { CATALOG, INVENTORY, DOCUMENTS, CONTACTS }
+private enum class HomeSection { CATALOG, INVENTORY, DOCUMENTS, CONTACTS, FINANCE }
 
 @Composable
 fun TarazaraHomeApp() {
@@ -22,11 +22,12 @@ fun TarazaraHomeApp() {
     var catalogFormOpen by rememberSaveable { mutableStateOf(false) }
     var documentFormOpen by rememberSaveable { mutableStateOf(false) }
     var contactFormOpen by rememberSaveable { mutableStateOf(false) }
+    var financeFormOpen by rememberSaveable { mutableStateOf(false) }
     val section = HomeSection.valueOf(selectedSection)
 
     Scaffold(
         bottomBar = {
-            if (!catalogFormOpen && !documentFormOpen && !contactFormOpen) {
+            if (!catalogFormOpen && !documentFormOpen && !contactFormOpen && !financeFormOpen) {
                 NavigationBar {
                     NavigationBarItem(
                         selected = section == HomeSection.CATALOG,
@@ -52,6 +53,12 @@ fun TarazaraHomeApp() {
                         icon = { Text("♙") },
                         label = { Text(stringResource(R.string.home_contacts_tab)) }
                     )
+                    NavigationBarItem(
+                        selected = section == HomeSection.FINANCE,
+                        onClick = { selectedSection = HomeSection.FINANCE.name },
+                        icon = { Text("◈") },
+                        label = { Text(stringResource(R.string.home_finance_tab)) }
+                    )
                 }
             }
         }
@@ -67,6 +74,9 @@ fun TarazaraHomeApp() {
                 )
                 HomeSection.CONTACTS -> ContactsScreen(
                     onFormVisibilityChanged = { contactFormOpen = it }
+                )
+                HomeSection.FINANCE -> FinancialTransactionsScreen(
+                    onFormVisibilityChanged = { financeFormOpen = it }
                 )
             }
         }
