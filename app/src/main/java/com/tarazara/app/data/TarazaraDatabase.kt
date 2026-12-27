@@ -22,10 +22,13 @@ import com.tarazara.app.contacts.ContactRoleEntity
 import com.tarazara.app.finance.FinancialTransactionDao
 import com.tarazara.app.finance.FinancialTransactionEntity
 import com.tarazara.app.finance.FinancialTransactionAllocationEntity
+import com.tarazara.app.finance.CashAccountEntity
+import com.tarazara.app.finance.TreasuryTransferEntity
+import com.tarazara.app.finance.TreasuryDao
 
 @Database(
-    entities = [CatalogItemEntity::class, CatalogCategoryEntity::class, CatalogUnitEntity::class, InventoryMovementEntity::class, BusinessDocumentEntity::class, BusinessDocumentLineEntity::class, ContactEntity::class, ContactRoleEntity::class, FinancialTransactionEntity::class, FinancialTransactionAllocationEntity::class],
-    version = 8,
+    entities = [CatalogItemEntity::class, CatalogCategoryEntity::class, CatalogUnitEntity::class, InventoryMovementEntity::class, BusinessDocumentEntity::class, BusinessDocumentLineEntity::class, ContactEntity::class, ContactRoleEntity::class, FinancialTransactionEntity::class, FinancialTransactionAllocationEntity::class, CashAccountEntity::class, TreasuryTransferEntity::class],
+    version = 9,
     exportSchema = true
 )
 abstract class TarazaraDatabase : RoomDatabase() {
@@ -35,6 +38,7 @@ abstract class TarazaraDatabase : RoomDatabase() {
     abstract fun businessDocumentDao(): BusinessDocumentDao
     abstract fun contactDao(): ContactDao
     abstract fun financialTransactionDao(): FinancialTransactionDao
+    abstract fun treasuryDao(): TreasuryDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -162,12 +166,44 @@ abstract class TarazaraDatabase : RoomDatabase() {
             }
         }
 
+
+        internal val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS treasury_accounts (" +
+                        "id INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL, account_type TEXT NOT NULL, " +
+                        "currency_code TEXT NOT NULL, opening_balance_base_units INTEGER NOT NULL, " +
+                        "allow_negative_balance INTEGER NOT NULL, is_active INTEGER NOT NULL, " +
+                        "created_at_epoch_millis INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_treasury_accounts_currency_code_is_active ON treasury_accounts(currency_code, is_active)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_treasury_accounts_account_type ON treasury_accounts(account_type)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS treasury_transfers (" +
+                        "id INTEGER NOT NULL PRIMARY KEY, from_account_id INTEGER NOT NULL, to_account_id INTEGER NOT NULL, " +
+                        "amount_base_units INTEGER NOT NULL, currency_code TEXT NOT NULL, occurred_at_epoch_millis INTEGER NOT NULL, " +
+                        "created_at_epoch_millis INTEGER NOT NULL, note TEXT NOT NULL, reversal_of_transfer_id INTEGER, " +
+                        "FOREIGN KEY(from_account_id) REFERENCES treasury_accounts(id) ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                        "FOREIGN KEY(to_account_id) REFERENCES treasury_accounts(id) ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                        "FOREIGN KEY(reversal_of_transfer_id) REFERENCES treasury_transfers(id) ON UPDATE NO ACTION ON DELETE RESTRICT)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_treasury_transfers_from_account_id_occurred_at_epoch_millis ON treasury_transfers(from_account_id, occurred_at_epoch_millis)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_treasury_transfers_to_account_id_occurred_at_epoch_millis ON treasury_transfers(to_account_id, occurred_at_epoch_millis)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_treasury_transfers_reversal_of_transfer_id ON treasury_transfers(reversal_of_transfer_id)")
+                db.execSQL(
+                    "ALTER TABLE financial_transactions ADD COLUMN cash_account_id INTEGER " +
+                        "REFERENCES treasury_accounts(id) ON UPDATE NO ACTION ON DELETE RESTRICT"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_financial_transactions_cash_account_id ON financial_transactions(cash_account_id)")
+            }
+        }
+
         @Volatile private var instance: TarazaraDatabase? = null
 
         fun getInstance(context: Context): TarazaraDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, TarazaraDatabase::class.java, "tarazara.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     .build()
                     .also { instance = it }
             }
