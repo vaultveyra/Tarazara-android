@@ -21,6 +21,9 @@ import com.tarazara.app.finance.FinancialPaymentMethod
 import com.tarazara.app.finance.FinancialTransactionEntity
 import com.tarazara.app.finance.FinancialTransactionSaveResult
 import com.tarazara.app.finance.FinancialTransactionType
+import com.tarazara.app.finance.CashAccountEntity
+import com.tarazara.app.finance.CashAccountType
+import com.tarazara.app.finance.TreasurySaveResult
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -32,7 +35,7 @@ class TarazaraDatabaseMigrationTest {
     @Test
     fun migrationFromVersion2PreservesCatalogAndCreatesInventoryLedger() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val name = "tarazara-migration-v2-v7-test.db"
+        val name = "tarazara-migration-v2-v9-test.db"
         context.deleteDatabase(name)
 
         // Build a real v2 SQLite file directly. This avoids requiring KSP to generate
@@ -89,7 +92,7 @@ class TarazaraDatabaseMigrationTest {
         }
 
         val migrated = Room.databaseBuilder(context, TarazaraDatabase::class.java, name)
-            .addMigrations(TarazaraDatabase.MIGRATION_2_3, TarazaraDatabase.MIGRATION_3_4, TarazaraDatabase.MIGRATION_4_5, TarazaraDatabase.MIGRATION_5_6, TarazaraDatabase.MIGRATION_6_7, TarazaraDatabase.MIGRATION_7_8)
+            .addMigrations(TarazaraDatabase.MIGRATION_2_3, TarazaraDatabase.MIGRATION_3_4, TarazaraDatabase.MIGRATION_4_5, TarazaraDatabase.MIGRATION_5_6, TarazaraDatabase.MIGRATION_6_7, TarazaraDatabase.MIGRATION_7_8, TarazaraDatabase.MIGRATION_8_9)
             .allowMainThreadQueries()
             .build()
         try {
@@ -156,6 +159,20 @@ class TarazaraDatabaseMigrationTest {
             )
             assertEquals("تأمین‌کننده مهاجرت", migrated.businessDocumentDao().findDocument(803L)?.contactDisplayNameSnapshot)
 
+            assertEquals(
+                TreasurySaveResult.SAVED,
+                migrated.treasuryDao().createAccount(
+                    CashAccountEntity(
+                        id = 808L,
+                        name = "حساب آزمایشی",
+                        accountType = CashAccountType.BANK.name,
+                        currencyCode = "TST",
+                        openingBalanceBaseUnits = 500L,
+                        createdAtEpochMillis = 180L
+                    )
+                )
+            )
+
             assertEquals(BusinessDocumentPostResult.POSTED, migrated.businessDocumentDao().postDocument(803L, 250L))
             assertEquals(
                 FinancialTransactionSaveResult.SAVED,
@@ -169,18 +186,21 @@ class TarazaraDatabaseMigrationTest {
                         occurredAtEpochMillis = 260L,
                         createdAtEpochMillis = 260L,
                         contactId = 805L,
-                        documentId = 803L
+                        documentId = 803L,
+                        cashAccountId = 808L
                     )
                 )
             )
             assertEquals("تأمین‌کننده مهاجرت", migrated.financialTransactionDao().findTransaction(806L)?.contactDisplayNameSnapshot)
             assertEquals("MIG-P-803", migrated.financialTransactionDao().findTransaction(806L)?.documentNumberSnapshot)
             assertEquals(120L, migrated.financialTransactionDao().getDocumentAllocatedAmount(803L))
+            assertEquals(380L, migrated.treasuryDao().getAccountBalanceBaseUnits(808L))
             assertEquals(
                 FinancialTransactionSaveResult.SAVED,
                 migrated.financialTransactionDao().reverseTransaction(806L, 807L, 270L, 270L, "برگشت پرداخت")
             )
             assertEquals(0L, migrated.financialTransactionDao().getDocumentAllocatedAmount(803L))
+            assertEquals(500L, migrated.treasuryDao().getAccountBalanceBaseUnits(808L))
         } finally {
             migrated.close()
             context.deleteDatabase(name)
