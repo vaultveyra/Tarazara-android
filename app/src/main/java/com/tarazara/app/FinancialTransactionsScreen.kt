@@ -67,11 +67,12 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 @Composable
-fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
+fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}, onOpenTreasury: () -> Unit = {}) {
     val context = LocalContext.current
     val database = remember(context) { TarazaraDatabase.getInstance(context) }
     val dao = remember(database) { database.financialTransactionDao() }
     val transactions by dao.observeRecentTransactions().collectAsState(initial = emptyList())
+    val activeTreasuryAccounts by database.treasuryDao().observeActiveAccounts().collectAsState(initial = emptyList())
     val allocationBalances by dao.observeDocumentAllocationBalances().collectAsState(initial = emptyList())
     val allocationBalanceByDocumentId = remember(allocationBalances) { allocationBalances.associateBy { it.documentId } }
     val documents by database.businessDocumentDao().observeDocumentsWithLines()
@@ -91,9 +92,11 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
     var note by rememberSaveable { mutableStateOf("") }
     val allocationAmounts = remember { mutableStateMapOf<Long, String>() }
     var selectedContactId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var selectedTreasuryAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
     var typeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var methodMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var contactMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    var treasuryAccountMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var pendingReversal by remember { mutableStateOf<FinancialTransactionEntity?>(null) }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -105,8 +108,13 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
         else -> emptyList()
     }
     val selectedContact = eligibleContacts.firstOrNull { it.contact.id == selectedContactId }
+    val eligibleTreasuryAccounts = activeTreasuryAccounts.filter {
+        it.currencyCode == currencyCode.trim().uppercase(Locale.ROOT)
+    }
+    val selectedTreasuryAccount = eligibleTreasuryAccounts.firstOrNull { it.id == selectedTreasuryAccountId }
     LaunchedEffect(showForm) { onFormVisibilityChanged(showForm) }
     LaunchedEffect(typeName, selectedContactId, currencyCode) { allocationAmounts.clear() }
+    LaunchedEffect(currencyCode) { selectedTreasuryAccountId = null }
     val eligibleDocuments = documents.filter { row ->
         row.document.status == BusinessDocumentStatus.POSTED.name &&
             row.document.contactId == selectedContactId &&
@@ -207,6 +215,43 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
                                 label = { Text(stringResource(R.string.finance_currency)) },
                                 placeholder = { Text(stringResource(R.string.finance_currency_hint)) }
                             )
+                            TarazaraSectionHeader(
+                                title = stringResource(R.string.finance_select_treasury_account),
+                                subtitle = stringResource(R.string.finance_treasury_account_required)
+                            )
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                onClick = { treasuryAccountMenuExpanded = true }
+                            ) {
+                                Column(Modifier.padding(14.dp)) {
+                                    Text(
+                                        selectedTreasuryAccount?.let { "${it.name} · ${it.currencyCode}" }
+                                            ?: stringResource(R.string.finance_select_treasury_account),
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                }
+                            }
+                            DropdownMenu(
+                                expanded = treasuryAccountMenuExpanded,
+                                onDismissRequest = { treasuryAccountMenuExpanded = false }
+                            ) {
+                                eligibleTreasuryAccounts.forEach { account ->
+                                    DropdownMenuItem(
+                                        text = { Text("${account.name} · ${account.currencyCode}") },
+                                        onClick = {
+                                            selectedTreasuryAccountId = account.id
+                                            treasuryAccountMenuExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                            if (eligibleTreasuryAccounts.isEmpty()) {
+                                TextButton(onClick = onOpenTreasury) {
+                                    Text(stringResource(R.string.home_treasury_open))
+                                }
+                            }
                         }
                     }
                     if (type == FinancialTransactionType.CUSTOMER_RECEIPT ||
@@ -347,6 +392,8 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
                                     val amount = parseWholeAmountOrNull(amountText)
                                     if (amount == null || amount <= 0L || !currencyCode.matches(Regex("[A-Z]{3}"))) {
                                         scope.launch { snackbar.showSnackbar(context.getString(R.string.finance_invalid_amount_currency)) }
+                                    } else if (selectedTreasuryAccount == null) {
+                                        scope.launch { snackbar.showSnackbar(context.getString(R.string.finance_treasury_account_required)) }
                                     } else if (
                                         (type == FinancialTransactionType.CUSTOMER_RECEIPT ||
                                             type == FinancialTransactionType.SUPPLIER_PAYMENT) &&
@@ -366,6 +413,7 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
                                                 occurredAtEpochMillis = now,
                                                 createdAtEpochMillis = now,
                                                 contactId = selectedContactId,
+                                                cashAccountId = selectedTreasuryAccount.id,
                                                 note = note.trim()
                                             )
                                             val invalidAllocationInput = allocationAmounts.values.any { value ->
@@ -396,6 +444,7 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
                                                 amountText = ""
                                                 note = ""
                                                 selectedContactId = null
+                                                selectedTreasuryAccountId = null
                                                 allocationAmounts.clear()
                                                 showForm = false
                                                 snackbar.showSnackbar(context.getString(R.string.finance_saved))
@@ -435,6 +484,10 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
                     onClick = { showForm = true },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(stringResource(R.string.finance_new_transaction)) }
+                TarazaraSecondaryButton(
+                    onClick = onOpenTreasury,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.home_treasury_open)) }
                 TarazaraSectionHeader(
                     title = stringResource(R.string.finance_recent_transactions),
                     subtitle = stringResource(R.string.finance_recent_count, transactions.size)
@@ -460,6 +513,7 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {})
                                             Text(it, style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
+                                        row.cashAccountNameSnapshot?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                                         row.documentNumberSnapshot?.let {
                                             Text(it, style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
