@@ -11,6 +11,7 @@ import com.tarazara.app.inventory.InventoryMovementType
 import com.tarazara.app.documents.BusinessDocumentCreateResult
 import com.tarazara.app.documents.BusinessDocumentEntity
 import com.tarazara.app.documents.BusinessDocumentLineEntity
+import com.tarazara.app.documents.BusinessDocumentPostResult
 import com.tarazara.app.documents.BusinessDocumentType
 import com.tarazara.app.contacts.ContactEntity
 import com.tarazara.app.contacts.ContactPersonType
