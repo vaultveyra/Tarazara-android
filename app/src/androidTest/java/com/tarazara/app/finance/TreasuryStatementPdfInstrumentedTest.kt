@@ -26,6 +26,7 @@ class TreasuryStatementPdfInstrumentedTest {
         )
         val data = TreasuryStatementExportData(
             title = "دفتر تفصیلی خزانه",
+            isRtl = true,
             accountLabel = "حساب",
             accountName = "صندوق اصلی",
             currencyCode = "IRR",
