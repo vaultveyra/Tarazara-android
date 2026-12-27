@@ -461,6 +461,11 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {},
                                                     FinancialTransactionSaveResult.ALLOCATION_EXCEEDS_TRANSACTION -> R.string.finance_allocation_exceeds_transaction
                                                     FinancialTransactionSaveResult.DOCUMENT_ALREADY_FULLY_ALLOCATED -> R.string.finance_allocation_invoice_full
                                                     FinancialTransactionSaveResult.DOCUMENT_AMOUNT_NOT_WHOLE_UNIT -> R.string.finance_allocation_fractional_total
+                                                    FinancialTransactionSaveResult.TREASURY_INSUFFICIENT_FUNDS -> R.string.finance_treasury_insufficient_funds
+                                                    FinancialTransactionSaveResult.TREASURY_ACCOUNT_NOT_FOUND,
+                                                    FinancialTransactionSaveResult.TREASURY_ACCOUNT_INACTIVE,
+                                                    FinancialTransactionSaveResult.TREASURY_CURRENCY_MISMATCH,
+                                                    FinancialTransactionSaveResult.TREASURY_ACCOUNT_TYPE_MISMATCH -> R.string.finance_treasury_account_invalid
                                                     else -> if (allocations.isNotEmpty()) R.string.finance_allocation_failed else R.string.finance_save_failed
                                                 }
                                                 snackbar.showSnackbar(context.getString(message))
