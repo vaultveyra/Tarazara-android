@@ -161,4 +161,26 @@ interface TreasuryDao {
         )
         return TreasurySaveResult.SAVED
     }
+
+    @Query(
+        "SELECT t.id AS entryId, t.occurred_at_epoch_millis AS occurredAtEpochMillis, " +
+            "t.transaction_type AS entryType, " +
+            "CASE WHEN t.reversal_of_transaction_id IS NOT NULL THEN " +
+            "CASE WHEN t.transaction_type IN ('CUSTOMER_RECEIPT','OTHER_INCOME') THEN -t.amount_base_units ELSE t.amount_base_units END " +
+            "ELSE CASE WHEN t.transaction_type IN ('CUSTOMER_RECEIPT','OTHER_INCOME') THEN t.amount_base_units ELSE -t.amount_base_units END END AS signedAmountBaseUnits, " +
+            "t.contact_display_name_snapshot AS counterpartySnapshot, " +
+            "t.document_number_snapshot AS referenceSnapshot, t.note AS note, " +
+            "CASE WHEN t.reversal_of_transaction_id IS NOT NULL THEN 1 ELSE 0 END AS isReversal " +
+            "FROM financial_transactions t WHERE t.cash_account_id = :accountId " +
+            "UNION ALL " +
+            "SELECT x.id AS entryId, x.occurred_at_epoch_millis AS occurredAtEpochMillis, " +
+            "CASE WHEN x.from_account_id = :accountId THEN 'TRANSFER_OUT' ELSE 'TRANSFER_IN' END AS entryType, " +
+            "CASE WHEN x.from_account_id = :accountId THEN -x.amount_base_units ELSE x.amount_base_units END AS signedAmountBaseUnits, " +
+            "CASE WHEN x.from_account_id = :accountId THEN x.to_account_name_snapshot ELSE x.from_account_name_snapshot END AS counterpartySnapshot, " +
+            "NULL AS referenceSnapshot, x.note AS note, " +
+            "CASE WHEN x.reversal_of_transfer_id IS NOT NULL THEN 1 ELSE 0 END AS isReversal " +
+            "FROM treasury_transfers x WHERE x.from_account_id = :accountId OR x.to_account_id = :accountId " +
+            "ORDER BY occurredAtEpochMillis DESC, entryId DESC"
+    )
+    fun observeAccountStatement(accountId: Long): Flow<List<TreasuryStatementEntry>>
 }
