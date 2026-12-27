@@ -17,8 +17,8 @@ concurrency:
 jobs:
   debug-build:
     name: Debug build and unit tests (unsigned)
-    runs-on: ubuntu-22.04
-    timeout-minutes: 40
+    runs-on: macos-15
+    timeout-minutes: 45
     env:
       ANDROID_I_WANT_MY_TCG: "yes"
     steps:
@@ -54,7 +54,7 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -no-metrics
           emulator-boot-timeout: 900
           disable-animations: true
           script: ./gradlew --no-daemon :app:connectedDebugAndroidTest
