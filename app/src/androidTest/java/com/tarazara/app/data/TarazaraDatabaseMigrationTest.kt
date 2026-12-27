@@ -175,6 +175,12 @@ class TarazaraDatabaseMigrationTest {
             )
             assertEquals("تأمین‌کننده مهاجرت", migrated.financialTransactionDao().findTransaction(806L)?.contactDisplayNameSnapshot)
             assertEquals("MIG-P-803", migrated.financialTransactionDao().findTransaction(806L)?.documentNumberSnapshot)
+            assertEquals(120L, migrated.financialTransactionDao().getDocumentAllocatedAmount(803L))
+            assertEquals(
+                FinancialTransactionSaveResult.SAVED,
+                migrated.financialTransactionDao().reverseTransaction(806L, 807L, 270L, 270L, "برگشت پرداخت")
+            )
+            assertEquals(0L, migrated.financialTransactionDao().getDocumentAllocatedAmount(803L))
         } finally {
             migrated.close()
             context.deleteDatabase(name)

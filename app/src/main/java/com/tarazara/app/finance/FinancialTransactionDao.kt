@@ -64,7 +64,11 @@ interface FinancialTransactionDao {
     @Query("SELECT COALESCE(SUM(amount_base_units), 0) FROM financial_transaction_allocations WHERE transaction_id = :transactionId")
     suspend fun getTransactionAllocatedAmount(transactionId: Long): Long
 
-    @Query("SELECT COALESCE(SUM(amount_base_units), 0) FROM financial_transaction_allocations WHERE document_id = :documentId")
+    @Query(
+        "SELECT COALESCE((SELECT SUM(amount_base_units) FROM financial_transaction_allocations WHERE document_id = :documentId), 0) + " +
+            "COALESCE((SELECT SUM(CASE WHEN reversal_of_transaction_id IS NOT NULL THEN -amount_base_units ELSE amount_base_units END) " +
+            "FROM financial_transactions WHERE document_id = :documentId), 0)"
+    )
     suspend fun getDocumentAllocatedAmount(documentId: Long): Long
 
     @Query("SELECT * FROM business_document_lines WHERE document_id = :documentId ORDER BY id")
@@ -187,7 +191,8 @@ interface FinancialTransactionDao {
         if (findAllocation(allocation.id) != null) return FinancialTransactionSaveResult.DUPLICATE_ID
         val transaction = findTransaction(allocation.transactionId)
             ?: return FinancialTransactionSaveResult.ALLOCATION_NOT_ALLOWED
-        if (transaction.reversalOfTransactionId != null || hasReversal(transaction.id)) {
+        if (transaction.reversalOfTransactionId != null || hasReversal(transaction.id) || transaction.documentId != null) {
+            // Legacy direct invoice links are counted as full allocations by the balance query.
             return FinancialTransactionSaveResult.ALLOCATION_NOT_ALLOWED
         }
         val type = runCatching { FinancialTransactionType.valueOf(transaction.transactionType) }.getOrNull()
