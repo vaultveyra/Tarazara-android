@@ -318,6 +318,17 @@
     <string name="treasury_transfer_reversed">Transfer reversal recorded.</string>
     <string name="treasury_reverse_insufficient">The destination account does not have enough funds to reverse this transfer.</string>
     <string name="treasury_reverse_failed">Transfer reversal failed.</string>
+    <string name="treasury_view_statement">View account statement</string>
+    <string name="treasury_hide_statement">Hide account statement</string>
+    <string name="treasury_statement_title">Detailed account statement</string>
+    <string name="treasury_statement_opening">Opening balance of history: %1$s</string>
+    <string name="treasury_statement_inflows">Total inflows: %1$s</string>
+    <string name="treasury_statement_outflows">Total outflows: %1$s</string>
+    <string name="treasury_statement_closing">Current balance: %1$s</string>
+    <string name="treasury_statement_empty">No financial movements have been recorded for this account.</string>
+    <string name="treasury_statement_reversal">Reversal entry</string>
+    <string name="treasury_statement_transfer_in">Transfer in</string>
+    <string name="treasury_statement_transfer_out">Transfer out</string>
     <string name="finance_select_treasury_account">Select a cash or bank account</string>
     <string name="finance_treasury_account_required">Select a cash or bank account before saving a receipt or payment.</string>
     <string name="finance_treasury_insufficient_funds">The selected account has insufficient funds for this payment.</string>
