@@ -36,6 +36,15 @@ class TreasuryDaoInstrumentedTest {
                 )
             ))
             assertEquals(700L, treasury.getAccountBalanceBaseUnits(1L))
+            assertEquals(FinancialTransactionSaveResult.TREASURY_INSUFFICIENT_FUNDS, finance.recordTransaction(
+                FinancialTransactionEntity(
+                    id = 12L, transactionType = FinancialTransactionType.EXPENSE.name,
+                    paymentMethod = FinancialPaymentMethod.CASH.name, amountBaseUnits = 701L,
+                    currencyCode = "TST", occurredAtEpochMillis = 205L, createdAtEpochMillis = 205L,
+                    cashAccountId = 1L, note = "هزینه بیش از موجودی"
+                )
+            ))
+            assertEquals(700L, treasury.getAccountBalanceBaseUnits(1L))
             assertEquals(TreasurySaveResult.INSUFFICIENT_FUNDS, treasury.recordTransfer(
                 TreasuryTransferEntity(20L, 1L, 2L, 701L, "TST", 210L, 210L)
             ))
