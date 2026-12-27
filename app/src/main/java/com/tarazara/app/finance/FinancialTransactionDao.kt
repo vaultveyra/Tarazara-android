@@ -17,7 +17,8 @@ enum class FinancialTransactionSaveResult {
     DOCUMENT_TYPE_MISMATCH, DOCUMENT_CONTACT_MISMATCH, CURRENCY_MISMATCH,
     ORIGINAL_NOT_FOUND, ORIGINAL_ALREADY_REVERSED, ORIGINAL_IS_REVERSAL,
     DUPLICATE_ID, ALLOCATION_NOT_ALLOWED, ALLOCATION_INVALID, ALLOCATION_EXCEEDS_TRANSACTION,
-    DOCUMENT_AMOUNT_NOT_WHOLE_UNIT, DOCUMENT_ALREADY_FULLY_ALLOCATED
+    DOCUMENT_AMOUNT_NOT_WHOLE_UNIT, DOCUMENT_ALREADY_FULLY_ALLOCATED,
+    TREASURY_ACCOUNT_NOT_FOUND, TREASURY_ACCOUNT_INACTIVE, TREASURY_CURRENCY_MISMATCH, TREASURY_INSUFFICIENT_FUNDS
 }
 
 class FinancialTransactionRejectedException(
@@ -49,6 +50,23 @@ interface FinancialTransactionDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM contact_roles WHERE contact_id = :contactId AND role = :role)")
     suspend fun contactHasRole(contactId: Long, role: String): Boolean
+
+    @Query("SELECT * FROM treasury_accounts WHERE id = :accountId LIMIT 1")
+    suspend fun findTreasuryAccount(accountId: Long): CashAccountEntity?
+
+    @Query(
+        "SELECT opening_balance_base_units + " +
+            "COALESCE((SELECT SUM(CASE " +
+            "WHEN t.reversal_of_transaction_id IS NOT NULL THEN " +
+            "CASE WHEN t.transaction_type IN ('CUSTOMER_RECEIPT','OTHER_INCOME') THEN -t.amount_base_units ELSE t.amount_base_units END " +
+            "ELSE CASE WHEN t.transaction_type IN ('CUSTOMER_RECEIPT','OTHER_INCOME') THEN t.amount_base_units ELSE -t.amount_base_units END END) " +
+            "FROM financial_transactions t WHERE t.cash_account_id = :accountId), 0) + " +
+            "COALESCE((SELECT SUM(CASE WHEN x.to_account_id = :accountId THEN x.amount_base_units " +
+            "WHEN x.from_account_id = :accountId THEN -x.amount_base_units ELSE 0 END) " +
+            "FROM treasury_transfers x WHERE x.to_account_id = :accountId OR x.from_account_id = :accountId), 0) " +
+            "FROM treasury_accounts WHERE id = :accountId"
+    )
+    suspend fun getTreasuryAccountBalance(accountId: Long): Long?
 
     @Query("SELECT * FROM business_documents WHERE id = :documentId LIMIT 1")
     suspend fun findDocument(documentId: Long): com.tarazara.app.documents.BusinessDocumentEntity?
@@ -120,6 +138,25 @@ interface FinancialTransactionDao {
                 ?: return FinancialTransactionSaveResult.CONTACT_NOT_FOUND
             if (requiredRole != null && !contactHasRole(transaction.contactId, requiredRole)) {
                 return FinancialTransactionSaveResult.CONTACT_ROLE_MISMATCH
+            }
+        }
+
+        if (transaction.cashAccountId != null) {
+            val account = findTreasuryAccount(transaction.cashAccountId)
+                ?: return FinancialTransactionSaveResult.TREASURY_ACCOUNT_NOT_FOUND
+            if (!account.isActive) return FinancialTransactionSaveResult.TREASURY_ACCOUNT_INACTIVE
+            val normalizedCurrency = transaction.currencyCode.trim().uppercase(Locale.ROOT)
+            if (account.currencyCode != normalizedCurrency) {
+                return FinancialTransactionSaveResult.TREASURY_CURRENCY_MISMATCH
+            }
+            if ((type == FinancialTransactionType.SUPPLIER_PAYMENT || type == FinancialTransactionType.EXPENSE) &&
+                !account.allowNegativeBalance
+            ) {
+                val balance = getTreasuryAccountBalance(account.id)
+                    ?: return FinancialTransactionSaveResult.TREASURY_ACCOUNT_NOT_FOUND
+                if (balance < transaction.amountBaseUnits) {
+                    return FinancialTransactionSaveResult.TREASURY_INSUFFICIENT_FUNDS
+                }
             }
         }
 
