@@ -334,4 +334,13 @@
     <string name="finance_treasury_insufficient_funds">موجودی حساب انتخاب‌شده برای این پرداخت کافی نیست.</string>
     <string name="finance_treasury_account_invalid">حساب انتخاب‌شده غیرفعال یا با ارز تراکنش ناسازگار است.</string>
 
+    <string name="treasury_statement_start_date">از تاریخ</string>
+    <string name="treasury_statement_end_date">تا تاریخ</string>
+    <string name="treasury_statement_date_hint">YYYY-MM-DD</string>
+    <string name="treasury_statement_filter_all">همه گردش‌ها</string>
+    <string name="treasury_statement_clear_filters">پاک‌کردن</string>
+    <string name="treasury_statement_invalid_date">تاریخ نامعتبر است؛ قالب YYYY-MM-DD را وارد کن و تاریخ شروع نباید بعد از پایان باشد.</string>
+    <string name="treasury_statement_period_opening">مانده ابتدای دوره: %1$s</string>
+    <string name="treasury_statement_period_closing">مانده انتهای دوره: %1$s</string>
+    <string name="treasury_statement_no_filtered_rows">در این بازه و با این فیلتر، گردش قابل نمایشی وجود ندارد.</string>
 </resources>
