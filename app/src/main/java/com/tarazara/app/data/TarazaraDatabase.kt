@@ -183,6 +183,7 @@ abstract class TarazaraDatabase : RoomDatabase() {
                         "id INTEGER NOT NULL PRIMARY KEY, from_account_id INTEGER NOT NULL, to_account_id INTEGER NOT NULL, " +
                         "amount_base_units INTEGER NOT NULL, currency_code TEXT NOT NULL, occurred_at_epoch_millis INTEGER NOT NULL, " +
                         "created_at_epoch_millis INTEGER NOT NULL, note TEXT NOT NULL, reversal_of_transfer_id INTEGER, " +
+                        "from_account_name_snapshot TEXT, to_account_name_snapshot TEXT, " +
                         "FOREIGN KEY(from_account_id) REFERENCES treasury_accounts(id) ON UPDATE NO ACTION ON DELETE RESTRICT, " +
                         "FOREIGN KEY(to_account_id) REFERENCES treasury_accounts(id) ON UPDATE NO ACTION ON DELETE RESTRICT, " +
                         "FOREIGN KEY(reversal_of_transfer_id) REFERENCES treasury_transfers(id) ON UPDATE NO ACTION ON DELETE RESTRICT)"
@@ -193,6 +194,8 @@ abstract class TarazaraDatabase : RoomDatabase() {
                 db.execSQL(
                     "ALTER TABLE financial_transactions ADD COLUMN cash_account_id INTEGER " +
                         "REFERENCES treasury_accounts(id) ON UPDATE NO ACTION ON DELETE RESTRICT"
+                )
+                db.execSQL("ALTER TABLE financial_transactions ADD COLUMN cash_account_name_snapshot TEXT"
                 )
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_financial_transactions_cash_account_id ON financial_transactions(cash_account_id)")
             }
