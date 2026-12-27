@@ -343,4 +343,22 @@
     <string name="treasury_statement_period_opening">Period opening balance: %1$s</string>
     <string name="treasury_statement_period_closing">Period closing balance: %1$s</string>
     <string name="treasury_statement_no_filtered_rows">No movements match this date range and filter.</string>
+    <string name="treasury_export_csv">Export CSV</string>
+    <string name="treasury_export_pdf">Export PDF</string>
+    <string name="treasury_export_saved">Report saved successfully.</string>
+    <string name="treasury_export_failed">Could not save the report. Check the destination.</string>
+    <string name="treasury_export_all_period">All records</string>
+    <string name="treasury_export_period">From %1$s to %2$s</string>
+    <string name="treasury_export_type">Movement type</string>
+    <string name="treasury_export_account">Account</string>
+    <string name="treasury_export_opening">Opening balance</string>
+    <string name="treasury_export_inflows">Total inflows</string>
+    <string name="treasury_export_outflows">Total outflows</string>
+    <string name="treasury_export_closing">Closing balance</string>
+    <string name="treasury_export_date">Date</string>
+    <string name="treasury_export_movement_type">Movement type</string>
+    <string name="treasury_export_counterparty">Counterparty</string>
+    <string name="treasury_export_reference">Reference</string>
+    <string name="treasury_export_note">Note</string>
+    <string name="treasury_export_amount">Amount</string>
 </resources>
