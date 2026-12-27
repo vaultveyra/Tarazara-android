@@ -75,6 +75,15 @@ interface FinancialTransactionDao {
     )
     suspend fun getDocumentAllocatedAmount(documentId: Long): Long
 
+    @Query(
+        "SELECT d.id AS documentId, " +
+            "COALESCE((SELECT SUM(a.amount_base_units) FROM financial_transaction_allocations a WHERE a.document_id = d.id), 0) + " +
+            "COALESCE((SELECT SUM(CASE WHEN t.reversal_of_transaction_id IS NOT NULL THEN -t.amount_base_units ELSE t.amount_base_units END) " +
+            "FROM financial_transactions t WHERE t.document_id = d.id), 0) AS allocatedAmountBaseUnits " +
+            "FROM business_documents d"
+    )
+    fun observeDocumentAllocationBalances(): Flow<List<DocumentAllocationBalance>>
+
     @Query("SELECT * FROM business_document_lines WHERE document_id = :documentId ORDER BY id")
     suspend fun findDocumentLinesForAllocation(documentId: Long): List<com.tarazara.app.documents.BusinessDocumentLineEntity>
 
