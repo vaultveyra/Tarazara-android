@@ -191,6 +191,11 @@ class FinancialTransactionDaoInstrumentedTest {
             )
             assertEquals(FinancialTransactionSaveResult.SAVED, dao.allocateToDocument(alloc(60L, 50L, 30L, 300L)))
             assertEquals(FinancialTransactionSaveResult.SAVED, dao.allocateToDocument(alloc(61L, 50L, 40L, 400L)))
+            val initialBalances = dao.observeDocumentAllocationBalances().first().associate {
+                it.documentId to it.allocatedAmountBaseUnits
+            }
+            assertEquals(300L, initialBalances[30L])
+            assertEquals(400L, initialBalances[40L])
             assertEquals(FinancialTransactionSaveResult.ALLOCATION_EXCEEDS_TRANSACTION,
                 dao.allocateToDocument(alloc(62L, 50L, 30L, 200L)))
             assertEquals(FinancialTransactionSaveResult.SAVED, dao.recordTransaction(transaction(70L, amount = 300L)))
@@ -210,6 +215,11 @@ class FinancialTransactionDaoInstrumentedTest {
             assertEquals(FinancialTransactionSaveResult.SAVED, dao.reverseTransaction(50L, 51L, 300L, 300L, "برگشت دریافت"))
             assertEquals(0L, dao.getDocumentAllocatedAmount(30L))
             assertEquals(0L, dao.getDocumentAllocatedAmount(40L))
+            val reversedBalances = dao.observeDocumentAllocationBalances().first().associate {
+                it.documentId to it.allocatedAmountBaseUnits
+            }
+            assertEquals(0L, reversedBalances[30L])
+            assertEquals(0L, reversedBalances[40L])
             assertEquals(300L, dao.findAllocation(60L)?.amountBaseUnits)
         } finally { db.close() }
     }
