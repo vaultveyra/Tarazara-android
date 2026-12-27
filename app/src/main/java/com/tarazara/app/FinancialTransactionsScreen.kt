@@ -108,8 +108,14 @@ fun FinancialTransactionsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {},
         else -> emptyList()
     }
     val selectedContact = eligibleContacts.firstOrNull { it.contact.id == selectedContactId }
-    val eligibleTreasuryAccounts = activeTreasuryAccounts.filter {
-        it.currencyCode == currencyCode.trim().uppercase(Locale.ROOT)
+    val eligibleTreasuryAccounts = activeTreasuryAccounts.filter { account ->
+        account.currencyCode == currencyCode.trim().uppercase(Locale.ROOT) &&
+            when (method) {
+                FinancialPaymentMethod.CASH -> account.accountType == com.tarazara.app.finance.CashAccountType.CASH.name
+                FinancialPaymentMethod.CARD, FinancialPaymentMethod.BANK_TRANSFER, FinancialPaymentMethod.CHEQUE ->
+                    account.accountType == com.tarazara.app.finance.CashAccountType.BANK.name
+                FinancialPaymentMethod.OTHER -> true
+            }
     }
     val selectedTreasuryAccount = eligibleTreasuryAccounts.firstOrNull { it.id == selectedTreasuryAccountId }
     LaunchedEffect(showForm) { onFormVisibilityChanged(showForm) }
