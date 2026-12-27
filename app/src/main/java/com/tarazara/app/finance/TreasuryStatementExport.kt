@@ -23,6 +23,7 @@ data class TreasuryStatementExportRow(
 
 data class TreasuryStatementExportData(
     val title: String,
+    val isRtl: Boolean,
     val accountLabel: String,
     val accountName: String,
     val currencyCode: String,
@@ -95,7 +96,7 @@ fun buildTreasuryStatementPdf(data: TreasuryStatementExportData): ByteArray {
         }
         val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, contentWidth)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setTextDirection(TextDirectionHeuristics.RTL)
+            .setTextDirection(if (data.isRtl) TextDirectionHeuristics.RTL else TextDirectionHeuristics.LTR)
             .setIncludePad(false)
             .setLineSpacing(0f, 1.15f)
             .build()
