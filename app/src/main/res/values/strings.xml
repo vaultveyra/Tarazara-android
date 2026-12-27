@@ -270,6 +270,8 @@
     <string name="finance_invoice_allocation_hint">می‌توانی مبلغ این دریافت یا پرداخت را بین چند فاکتور تقسیم کنی. خالی گذاشتن مبلغ یعنی تخصیص ندادن به آن فاکتور.</string>
     <string name="finance_invoice_allocation_none">برای این طرف حساب و ارز، فاکتور ثبت‌شده و قابل تخصیصی وجود ندارد.</string>
     <string name="finance_invoice_total">مبلغ فاکتور: %1$s</string>
+    <string name="finance_invoice_allocated">مبلغ تخصیص‌یافته: %1$s</string>
+    <string name="finance_invoice_outstanding">مانده فاکتور: %1$s</string>
     <string name="finance_allocation_amount">مبلغ تخصیص به این فاکتور</string>
     <string name="finance_allocation_invalid">مبلغ تخصیص باید عدد صحیح و بزرگ‌تر از صفر باشد.</string>
     <string name="finance_allocation_exceeds_transaction">مجموع مبالغ تخصیص از مبلغ دریافت یا پرداخت بیشتر است.</string>
