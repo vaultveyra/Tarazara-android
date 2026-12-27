@@ -14,7 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 
-private enum class HomeSection { CATALOG, INVENTORY, DOCUMENTS, CONTACTS, FINANCE }
+private enum class HomeSection { CATALOG, INVENTORY, DOCUMENTS, CONTACTS, FINANCE, TREASURY }
 
 @Composable
 fun TarazaraHomeApp() {
@@ -23,11 +23,12 @@ fun TarazaraHomeApp() {
     var documentFormOpen by rememberSaveable { mutableStateOf(false) }
     var contactFormOpen by rememberSaveable { mutableStateOf(false) }
     var financeFormOpen by rememberSaveable { mutableStateOf(false) }
+    var treasuryFormOpen by rememberSaveable { mutableStateOf(false) }
     val section = HomeSection.valueOf(selectedSection)
 
     Scaffold(
         bottomBar = {
-            if (!catalogFormOpen && !documentFormOpen && !contactFormOpen && !financeFormOpen) {
+            if (!catalogFormOpen && !documentFormOpen && !contactFormOpen && !financeFormOpen && !treasuryFormOpen) {
                 NavigationBar {
                     NavigationBarItem(
                         selected = section == HomeSection.CATALOG,
@@ -76,7 +77,12 @@ fun TarazaraHomeApp() {
                     onFormVisibilityChanged = { contactFormOpen = it }
                 )
                 HomeSection.FINANCE -> FinancialTransactionsScreen(
-                    onFormVisibilityChanged = { financeFormOpen = it }
+                    onFormVisibilityChanged = { financeFormOpen = it },
+                    onOpenTreasury = { selectedSection = HomeSection.TREASURY.name }
+                )
+                HomeSection.TREASURY -> TreasuryScreen(
+                    onBack = { selectedSection = HomeSection.FINANCE.name },
+                    onFormVisibilityChanged = { treasuryFormOpen = it }
                 )
             }
         }
