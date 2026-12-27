@@ -318,6 +318,17 @@
     <string name="treasury_transfer_reversed">برگشت انتقال ثبت شد.</string>
     <string name="treasury_reverse_insufficient">موجودی حساب مقصد برای برگشت انتقال کافی نیست.</string>
     <string name="treasury_reverse_failed">برگشت انتقال انجام نشد.</string>
+    <string name="treasury_view_statement">مشاهده دفتر حساب</string>
+    <string name="treasury_hide_statement">بستن دفتر حساب</string>
+    <string name="treasury_statement_title">دفتر تفصیلی حساب</string>
+    <string name="treasury_statement_opening">مانده ابتدای سوابق: %1$s</string>
+    <string name="treasury_statement_inflows">جمع ورودی‌ها: %1$s</string>
+    <string name="treasury_statement_outflows">جمع خروجی‌ها: %1$s</string>
+    <string name="treasury_statement_closing">مانده فعلی: %1$s</string>
+    <string name="treasury_statement_empty">برای این حساب هنوز گردش مالی ثبت نشده است.</string>
+    <string name="treasury_statement_reversal">سند معکوس</string>
+    <string name="treasury_statement_transfer_in">انتقال ورودی</string>
+    <string name="treasury_statement_transfer_out">انتقال خروجی</string>
     <string name="finance_select_treasury_account">حساب صندوق یا بانک را انتخاب کن</string>
     <string name="finance_treasury_account_required">برای ثبت دریافت یا پرداخت، انتخاب حساب صندوق یا بانک الزامی است.</string>
     <string name="finance_treasury_insufficient_funds">موجودی حساب انتخاب‌شده برای این پرداخت کافی نیست.</string>
