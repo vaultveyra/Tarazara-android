@@ -67,7 +67,8 @@ class FinancialTransactionDaoInstrumentedTest {
                 FinancialTransactionSaveResult.SAVED,
                 dao.reverseTransaction(100L, 101L, 300L, 300L, "اصلاح دریافت")
             )
-            assertEquals(-500L, dao.findTransaction(100L)?.amountBaseUnits)
+            assertEquals(500L, dao.findTransaction(100L)?.amountBaseUnits)
+            assertEquals(500L, dao.findTransaction(101L)?.amountBaseUnits)
             assertEquals(100L, dao.findTransaction(101L)?.reversalOfTransactionId)
             assertEquals(0L, dao.getContactNetCashEffect(10L, "TST"))
             assertEquals(
