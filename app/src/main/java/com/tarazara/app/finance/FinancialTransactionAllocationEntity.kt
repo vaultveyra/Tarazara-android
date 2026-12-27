@@ -31,3 +31,9 @@ data class FinancialTransactionAllocationEntity(
     @ColumnInfo(name = "document_number_snapshot") val documentNumberSnapshot: String? = null,
     @ColumnInfo(name = "reversal_of_allocation_id") val reversalOfAllocationId: Long? = null
 )
+
+/** Live net amount already allocated to each invoice, including compensating reversals. */
+data class DocumentAllocationBalance(
+    @androidx.room.ColumnInfo(name = "documentId") val documentId: Long,
+    @androidx.room.ColumnInfo(name = "allocatedAmountBaseUnits") val allocatedAmountBaseUnits: Long
+)
