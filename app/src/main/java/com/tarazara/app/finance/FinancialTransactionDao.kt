@@ -245,6 +245,25 @@ interface FinancialTransactionDao {
             return FinancialTransactionSaveResult.INVALID_TRANSACTION
         }
         if (transactionExists(reversalId)) return FinancialTransactionSaveResult.DUPLICATE_ID
+        // Reversing an inflow removes money from its original account. Do not
+        // allow that compensation to make a protected (non-negative) account overdrawn.
+        val originalType = runCatching {
+            FinancialTransactionType.valueOf(original.transactionType)
+        }.getOrNull() ?: return FinancialTransactionSaveResult.INVALID_TRANSACTION
+        if (
+            original.cashAccountId != null &&
+            originalType in setOf(FinancialTransactionType.CUSTOMER_RECEIPT, FinancialTransactionType.OTHER_INCOME)
+        ) {
+            val account = findTreasuryAccount(original.cashAccountId)
+                ?: return FinancialTransactionSaveResult.TREASURY_ACCOUNT_NOT_FOUND
+            if (!account.allowNegativeBalance) {
+                val currentBalance = getTreasuryAccountBalance(account.id)
+                    ?: return FinancialTransactionSaveResult.TREASURY_ACCOUNT_NOT_FOUND
+                if (currentBalance < original.amountBaseUnits) {
+                    return FinancialTransactionSaveResult.TREASURY_INSUFFICIENT_FUNDS
+                }
+            }
+        }
         val originalAllocations = findOriginalAllocations(originalId)
         val compensatingAllocations = originalAllocations.map { allocation ->
             var allocationId = UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE
