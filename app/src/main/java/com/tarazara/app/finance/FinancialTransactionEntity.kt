@@ -39,5 +39,6 @@ data class FinancialTransactionEntity(
     @ColumnInfo(name = "document_number_snapshot") val documentNumberSnapshot: String? = null,
     @ColumnInfo(name = "reversal_of_transaction_id") val reversalOfTransactionId: Long? = null,
     @ColumnInfo(name = "cash_account_id") val cashAccountId: Long? = null,
+    @ColumnInfo(name = "cash_account_name_snapshot") val cashAccountNameSnapshot: String? = null,
     val note: String = ""
 )
