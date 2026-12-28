@@ -110,6 +110,7 @@ fun TarazaraCatalogApp(
                 initialItem = editingItem,
                 categories = categories,
                 units = units,
+                isSaving = uiState.isSaving,
                 onBack = {
                     showForm = false
                     editingItemId = null
@@ -378,6 +379,7 @@ private fun CatalogItemFormScreen(
     initialItem: CatalogItem? = null,
     categories: List<String> = emptyList(),
     units: List<String> = emptyList(),
+    isSaving: Boolean = false,
     onBack: () -> Unit,
     onSave: (CatalogItem) -> Unit
 ) {
@@ -554,6 +556,7 @@ private fun CatalogItemFormScreen(
         }
 
         TarazaraPrimaryButton(
+            enabled = !isSaving,
             onClick = {
                 submitted = true
                 if (errors.isEmpty() && salePrice.toLongOrNull() != null) {
