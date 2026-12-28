@@ -18,7 +18,7 @@
 - Compose BOM: 2026.04.01
 - JDK: 17
 - `minSdk = 23`
-- `compileSdk = 37`
+- `compileSdk = 37` with `minorApiLevel = 0` (SDK package `platforms;android-37.0`)
 - `targetSdk = 36`
 
 افزایش compileSdk به 37 برای سازگاری زمان کامپایل کتابخانه‌های Lifecycle 2.11.0 است؛ targetSdk عمداً 36 باقی می‌ماند تا تغییر رفتار runtime ناشی از هدف‌گیری API جدید، بدون تحلیل و تصمیم مستقل اعمال نشود.
@@ -41,10 +41,10 @@
 
 ## 4. Build و CI
 
-**آخرین اجرای بررسی‌شده:** [Android CI run 52334165192](https://github.com/VaultVeyra/Tarazara-android/actions/runs/52334165192)  
-**نتیجه:** Failure در مرحله `:app:checkDebugAarMetadata`؛ تست واحد و Build APK اجرا نشدند و تست Emulator به‌دلیل شکست مرحله قبل Skip شد.
+**آخرین اجراهای بررسی‌شده:** [52334165192](https://github.com/VaultVeyra/Tarazara-android/actions/runs/52334165192) و [52337036738](https://github.com/VaultVeyra/Tarazara-android/actions/runs/52337036738).  
+**نتیجه:** اجرای نخست در `:app:checkDebugAarMetadata` به‌علت نیاز Lifecycle 2.11.0 به compileSdk 37 شکست خورد؛ اجرای دوم هنگام نصب SDK شکست خورد، چون نام بسته `android-37` وجود ندارد و پلتفرم با شناسه `android-37.0` منتشر شده است. در هر دو اجرا تست واحد و Emulator اجرا نشدند.
 
-علت ثبت‌شده: کتابخانه‌های `androidx.lifecycle:lifecycle-runtime-compose:2.11.0` و `lifecycle-viewmodel-compose:2.11.0` به `compileSdk 37` نیاز دارند، درحالی‌که تنظیم قبلی برنامه 36 بود. تنظیم `compileSdk` و نصب Android SDK platform 37 در CI در این تغییر اصلاح شده‌اند؛ نتیجه اجرای بعدی باید جداگانه بررسی شود.
+علت و اصلاح: Lifecycle 2.11.0 به compileSdk 37 نیاز دارد. بسته رسمی SDK برای این سطح `platforms;android-37.0` است، نه `platforms;android-37`. تنظیم دقیق `compileSdk { version = release(37) { minorApiLevel = 0 } }` و شناسه درست بسته در CI اعمال شده‌اند؛ نتیجه اجرای بعدی باید جداگانه بررسی شود.
 
 دستور محلی پس از نصب Android SDK platform 37 و JDK 17:
 
