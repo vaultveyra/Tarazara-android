@@ -1,6 +1,10 @@
 package com.tarazara.app.catalog
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tarazara.app.TarazaraApplication
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -91,4 +95,10 @@ class CatalogViewModelFactory(
         }
         return CatalogViewModel(repository) as T
     }
+}
+
+@Composable
+fun catalogViewModel(): CatalogViewModel {
+    val application = LocalContext.current.applicationContext as TarazaraApplication
+    return viewModel(factory = application.appContainer.catalogViewModelFactory)
 }
