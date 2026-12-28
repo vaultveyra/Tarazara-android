@@ -32,6 +32,18 @@ class InventoryMovementDaoInstrumentedTest {
         assertEquals(InventoryMovementSaveResult.SAVED, dao.recordMovement(movement(10L, 1L, InventoryMovementType.OPENING_IN, 10_000_000L)))
         assertEquals(InventoryMovementSaveResult.SAVED, dao.recordMovement(movement(11L, 1L, InventoryMovementType.SALE_OUT, 3_000_000L)))
         assertEquals(7_000_000L, dao.getStockMicros(1L))
+        assertEquals(
+            InventoryMovementReverseResult.INVALID_REVERSAL_REQUEST,
+            dao.reverseMovement(11L, 0L, 300L, "شناسه نامعتبر")
+        )
+        assertEquals(
+            InventoryMovementReverseResult.INVALID_REVERSAL_REQUEST,
+            dao.reverseMovement(11L, 13L, 0L, "زمان نامعتبر")
+        )
+        assertEquals(
+            InventoryMovementReverseResult.DUPLICATE_ID,
+            dao.reverseMovement(11L, 10L, 300L, "شناسه تکراری")
+        )
         assertEquals(InventoryMovementReverseResult.SAVED, dao.reverseMovement(11L, 12L, 300L, "ابطال فروش", "tester"))
         assertEquals(10_000_000L, dao.getStockMicros(1L))
         assertEquals(listOf(11L), dao.observeReversedMovementIds(1L).first())
