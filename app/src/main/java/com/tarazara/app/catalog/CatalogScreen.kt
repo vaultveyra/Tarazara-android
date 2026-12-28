@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.tarazara.app.catalog.CatalogItem
 import com.tarazara.app.catalog.CatalogViewModel
-import com.tarazara.app.catalog.catalogViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tarazara.app.catalog.CatalogItemDraft
 import com.tarazara.app.catalog.CatalogItemType
