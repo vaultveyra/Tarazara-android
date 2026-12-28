@@ -33,6 +33,83 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class TarazaraDatabaseMigrationTest {
     @Test
+    fun migrationFromVersion1PreservesCatalogAndCreatesAllVersion9Tables() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "tarazara-migration-v1-v9-test.db"
+        context.deleteDatabase(name)
+
+        // Version 1 contains the catalog table; migration 1 -> 2 adds category/unit options.
+        val legacyFile = context.getDatabasePath(name)
+        legacyFile.parentFile?.mkdirs()
+        val legacy = SQLiteDatabase.openOrCreateDatabase(legacyFile, null)
+        try {
+            legacy.execSQL(
+                """
+                CREATE TABLE catalog_items (
+                    id INTEGER NOT NULL PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    type TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    sku TEXT NOT NULL,
+                    barcode TEXT NOT NULL,
+                    unit TEXT NOT NULL,
+                    purchase_price INTEGER,
+                    sale_price INTEGER NOT NULL,
+                    minimum_stock_alert INTEGER,
+                    is_active INTEGER NOT NULL,
+                    updated_at_epoch_millis INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            legacy.execSQL("CREATE INDEX index_catalog_items_sku ON catalog_items(sku)")
+            legacy.execSQL("CREATE INDEX index_catalog_items_barcode ON catalog_items(barcode)")
+            legacy.execSQL(
+                """
+                INSERT INTO catalog_items (
+                    id, name, type, category, sku, barcode, unit,
+                    purchase_price, sale_price, minimum_stock_alert,
+                    is_active, updated_at_epoch_millis
+                ) VALUES (
+                    701, 'کالای باقی‌مانده از نسخه ۱', 'STOCK_TRACKED', 'قدیمی',
+                    'MIG-701', '701', 'عدد', 90, 140, 1, 1, 9876
+                )
+                """.trimIndent()
+            )
+            legacy.version = 1
+        } finally {
+            legacy.close()
+        }
+
+        val migrated = Room.databaseBuilder(context, TarazaraDatabase::class.java, name)
+            .addMigrations(
+                TarazaraDatabase.MIGRATION_1_2,
+                TarazaraDatabase.MIGRATION_2_3,
+                TarazaraDatabase.MIGRATION_3_4,
+                TarazaraDatabase.MIGRATION_4_5,
+                TarazaraDatabase.MIGRATION_5_6,
+                TarazaraDatabase.MIGRATION_6_7,
+                TarazaraDatabase.MIGRATION_7_8,
+                TarazaraDatabase.MIGRATION_8_9
+            )
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val stored = migrated.catalogItemDao().observeAll().first().single()
+            assertEquals(701L, stored.id)
+            assertEquals("کالای باقی‌مانده از نسخه ۱", stored.name)
+            assertEquals("MIG-701", stored.sku)
+            assertEquals(9876L, stored.updatedAtEpochMillis)
+            assertEquals(emptyList<String>(), migrated.catalogOptionDao().observeCategories().first())
+            assertEquals(emptyList<String>(), migrated.catalogOptionDao().observeUnits().first())
+            assertEquals(9, migrated.openHelper.writableDatabase.version)
+            assertEquals(0L, migrated.inventoryMovementDao().getStockMicros(701L))
+        } finally {
+            migrated.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
     fun migrationFromVersion2PreservesCatalogAndCreatesInventoryLedger() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "tarazara-migration-v2-v9-test.db"
