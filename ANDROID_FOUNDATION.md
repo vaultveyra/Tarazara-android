@@ -1,53 +1,69 @@
-# زیرساخت اولیه Android — ترازآرا
+# وضعیت فنی و زیرساخت Android — ترازآرا | TARAZARA
 
-**وضعیت:** اسکلت Android، پایه UI، کامپوننت‌های مشترک و ورودی مبلغ صحیح پیاده‌سازی شده‌اند؛ نیازمند آزمون دستگاه و بازبینی بصری.
-**شاخه کاری:** \`feature/android-foundation\`
-**آخرین CI موفق:** https://github.com/VaultVeyra/Tarazara-android/actions/runs/51812000390
-**CI مربوط به Pull Request:** https://github.com/VaultVeyra/Tarazara-android/actions/runs/51812005099
-**Commit تأییدشده:** \`e1c5426435813d6923bf1ca51cfbac81664db51f\`
+**مرجع محصول:** `MASTER_REFERENCE.md` نسخه 2.4.0  
+**مخزن رسمی:** https://github.com/VaultVeyra/Tarazara-android  
+**شاخه کاری جاری:** `rebuild/product-aligned-foundation`  
+**وضعیت:** زیرساخت و چند ماژول به‌صورت مرحله‌ای پیاده‌سازی شده‌اند؛ بازسازی معماری، تکمیل طراحی، آزمون و پذیرش نهایی همچنان باز است.
 
-## تصمیم‌های فنی اولیه
+## 1. پشته فنی ثبت‌شده در شاخه کاری
+
 - زبان: Kotlin
 - رابط: Jetpack Compose و Material 3
-- ساخت: Gradle Kotlin DSL و Gradle Wrapper 9.6.0
-- معماری هدف: Clean Architecture + MVVM؛ ماژول‌بندی تدریجی پس از تثبیت قراردادهای دامنه
-- حداقل Android فعلی: API 23 به‌صورت موقت؛ پیش از انتشار با ماتریس دستگاه‌ها بازبینی می‌شود.
-- compile/target SDK فعلی: API 36؛ Compose BOM برابر 2026.04.01 (Compose 1.11).
+- Android Gradle Plugin: 9.5.0
+- Gradle Wrapper: 9.6.0
+- Kotlin Compose plugin: 2.5.0
+- KSP: 2.3.16
+- Room: 2.8.5
+- AndroidX Lifecycle: 2.11.0
+- Compose BOM: 2026.04.01
 - JDK: 17
-- امضای انتشار: پیکربندی نشده؛ Build آزمایشی Debug بدون Secret است.
+- `minSdk = 23`
+- `compileSdk = 37`
+- `targetSdk = 36`
 
-## ساختار و اجزای پایه
-- \`app/\`: ماژول Android اولیه
-- \`MainActivity.kt\`: صفحه پایه معرفی محصول
-- \`TarazaraTheme.kt\`: توکن‌های رنگ، تم روشن/تاریک، تایپوگرافی و جهت RTL/LTR
-- \`ui/components/TarazaraComponents.kt\`: دکمه‌ها، کارت، عنوان بخش و نشان وضعیت
-- \`ui/components/TarazaraAmountField.kt\`: ورودی مبلغ صحیح با رقم‌های فارسی/عربی‌هندی/لاتین و مقدار canonical لاتین
-- \`app/src/test/.../AmountInputTest.kt\`: پنج آزمون واحد منطق نرمال‌سازی و تبدیل مبلغ
-- \`res/values/strings.xml\`: منابع فارسی
-- \`res/values-en/strings.xml\`: منابع انگلیسی
-- \`res/xml/locales_config.xml\`: فهرست زبان‌های برنامه
-- \`.github/workflows/android-ci.yml\`: تست واحد و Build آزمایشی بدون امضا
-- \`gradlew\`، \`gradlew.bat\` و \`gradle/wrapper/\`: Wrapper رسمی
+افزایش compileSdk به 37 برای سازگاری زمان کامپایل کتابخانه‌های Lifecycle 2.11.0 است؛ targetSdk عمداً 36 باقی می‌ماند تا تغییر رفتار runtime ناشی از هدف‌گیری API جدید، بدون تحلیل و تصمیم مستقل اعمال نشود.
 
-## ساخت و آزمون محلی
-پس از نصب Android Studio، Android SDK API 36 و JDK 17:
-\`\`\`bash
+## 2. معماری و وضعیت واقعی پیاده‌سازی
+
+- `TarazaraApplication` نقش composition root برنامه را دارد و `TarazaraAppContainer` وابستگی‌های فعلی را فراهم می‌کند؛ در این مرحله DI دستی است و Hilt نصب نشده است.
+- ماژول کالا/خدمات دارای قرارداد Repository، پیاده‌سازی Room-backed، `CatalogViewModel`، `CatalogUiState` مبتنی بر StateFlow و جمع‌آوری Lifecycle-aware در Compose است.
+- برای ViewModel کاتالوگ، آزمون واحد Repository state، نتیجه ذخیره و مدیریت خطا اضافه شده است.
+- این الگو هنوز به همه ماژول‌ها گسترش نیافته است. ممیزی، دسترسی مستقیم بعضی Composableها به Context/Room/DAO را در صفحات اسناد و انبار ثبت کرده است؛ جداسازی آن‌ها همچنان باز است.
+- پایگاه داده Room و مهاجرت‌های موجود حفظ می‌شوند تا پیش از هر تغییر مدل داده، ممیزی و آزمون رگرسیون انجام شود.
+
+## 3. UI و Design System
+
+- توکن‌های رنگ برند و تم روشن/تیره در `TarazaraTheme` متمرکز شده‌اند.
+- فونت فارسی اختصاصی هنوز انتخاب و به برنامه اضافه نشده است؛ کد فعلی از `FontFamily.Default` استفاده می‌کند.
+- نوار ناوبری فعلی مسیر موقت دسترسی به ماژول‌های موجود است و تأیید نهایی نقشه ناوبری محسوب نمی‌شود.
+- تکمیل آیکون‌های یکپارچه، تایپوگرافی فارسی، شناسنامه صفحات، حالت‌های خطا/خالی/بارگذاری، دسترس‌پذیری و آزمون بصری RTL/LTR باز است.
+- وجود Compose screen به‌معنی تأیید بصری یا پذیرش محصول نیست.
+
+## 4. Build و CI
+
+**آخرین اجرای بررسی‌شده:** [Android CI run 52334165192](https://github.com/VaultVeyra/Tarazara-android/actions/runs/52334165192)  
+**نتیجه:** Failure در مرحله `:app:checkDebugAarMetadata`؛ تست واحد و Build APK اجرا نشدند و تست Emulator به‌دلیل شکست مرحله قبل Skip شد.
+
+علت ثبت‌شده: کتابخانه‌های `androidx.lifecycle:lifecycle-runtime-compose:2.11.0` و `lifecycle-viewmodel-compose:2.11.0` به `compileSdk 37` نیاز دارند، درحالی‌که تنظیم قبلی برنامه 36 بود. تنظیم `compileSdk` و نصب Android SDK platform 37 در CI در این تغییر اصلاح شده‌اند؛ نتیجه اجرای بعدی باید جداگانه بررسی شود.
+
+دستور محلی پس از نصب Android SDK platform 37 و JDK 17:
+
+```bash
 ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
-\`\`\`
+```
 
-## شواهد و حدود تأیید
-- اجرای Push CI با شناسه \`51812000390\` و اجرای PR CI با شناسه \`51812005099\` هر دو موفق شدند.
-- هر دو Job مرحله تست واحد و ساخت APK و بارگذاری APK را با موفقیت گذراندند.
-- Artifact با نام \`tarazara-debug\` و شناسه \`17858327703\` ایجاد شد؛ اندازه ZIP برابر 11,234,168 بایت و اندازه APK داخلی 11,703,569 بایت است.
-- پنج آزمون واحد ورودی مبلغ در CI اجرا شدند؛ CI سبز، نصب و اجرای واقعی روی دستگاه، آزمون UI، صحت محاسبات مالی یا آمادگی انتشار را اثبات نمی‌کند.
-- ورودی مبلغ فعلی فقط مبلغ صحیح غیرمنفی را پشتیبانی می‌کند؛ اعشار، ارزهای متعدد، قالب‌بندی هزارگان هنگام تایپ و منطق مالیاتی خارج از دامنه آن هستند.
-- فونت فارسی اختصاصی، انتخاب زبان درون برنامه، Room، Hilt، WorkManager، DataStore، معماری داده و منطق حسابداری هنوز اضافه نشده‌اند.
-- کلید امضا و چهار GitHub Actions Secret عمداً ساخته یا استفاده نشده‌اند.
+تست Room روی Emulator در CI جداگانه اجرا می‌شود. هیچ نتیجه موفقی پیش از مشاهده اجرای جدید ثبت نمی‌شود.
 
+## 5. امنیت و انتشار
 
-## ماژول کالا و خدمات — وضعیت پیاده‌سازی اولیه
-- صفحه فهرست و فرم تعریف قلم با Jetpack Compose افزوده شده است.
-- سه نوع قلم با نمایش شرطی تنظیمات انبار پیاده‌سازی شده‌اند.
-- مدل دامنه اولیه و اعتبارسنجی واحد در آزمون‌های JUnit اضافه شده است.
-- داده‌های صفحه فعلاً در حافظه نشست هستند؛ اتصال Room و تست نصب روی دستگاه فیزیکی هنوز انجام نشده است.
-- هیچ موجودی فعلی از فرم دریافت نمی‌شود و محاسبه موجودی به گردش‌های انبار موکول است.
+- مخزن عمومی است؛ تمام Commitها باید بدون Secret، Token، داده واقعی کاربر و فایل Keystore باشند.
+- Build فعلی Debug و unsigned است.
+- کلید انتشار و GitHub Actions Secrets هنوز برای این شاخه پیکربندی نشده‌اند.
+- ساخت APK آزمایشی، نصب و آزمون روی گوشی، صحت مالی و آمادگی انتشار را اثبات نمی‌کند.
+
+## 6. منابع فنی بررسی‌شده
+
+- AndroidX Lifecycle release notes: https://developer.android.com/jetpack/androidx/releases/lifecycle
+- Android Gradle Plugin 9.5.0 compatibility: https://developer.android.com/build/releases/agp-9-5-0-release-notes
+- Android Gradle Plugin / Gradle compatibility: https://developer.android.com/build/releases/about-agp
+- Android app architecture: https://developer.android.com/topic/architecture

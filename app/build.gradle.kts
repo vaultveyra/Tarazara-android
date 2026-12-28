@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.tarazara.app"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.tarazara.app"

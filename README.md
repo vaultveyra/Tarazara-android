@@ -1,9 +1,22 @@
 # ترازآرا | TARAZARA
 
-نرم‌افزار جامع حسابداری، فاکتور و مدیریت کسب‌وکار برای Android؛ فارسی‌محور، دو‌زبانه (فارسی و انگلیسی) و Offline-first.
+نرم‌افزار جامع حسابداری، فاکتور و مدیریت کسب‌وکار برای Android؛ فارسی‌محور، دوزبانه (فارسی و انگلیسی) و Offline-first.
 
-مرجع اصلی نیازمندی‌ها و قوانین پروژه: [MASTER_REFERENCE.md](MASTER_REFERENCE.md)
+## مرجع حاکم محصول
+- **تنها مرجع مادر جاری:** [MASTER_REFERENCE.md](MASTER_REFERENCE.md) — نسخه 2.4.0
+- **مخزن رسمی و یگانه:** https://github.com/VaultVeyra/Tarazara-android
+- همه اسناد طراحی، معماری، کدنویسی و آزمون تابع سند مادر هستند. اسناد قدیمی یا شاخه‌های قدیمی‌تر مرجع جاری محسوب نمی‌شوند.
 
-سیستم طراحی: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)
+## اسناد کاری
+- [Design System](DESIGN_SYSTEM.md) — پیش‌نویس سیستم طراحی؛ هنوز نیازمند تکمیل و تأیید.
+- [اطلس طراحی صفحات](DESIGN_SCREENS.md) — فهرست صفحات و وضعیت تأیید آن‌ها.
+- [وضعیت پیاده‌سازی](docs/engineering/IMPLEMENTATION_STATUS.md) — گزارش فنی و وضعیت واقعی ماژول‌ها.
+- [ممیزی پایه](docs/engineering/AUDIT-001_BASELINE_REBUILD_AUDIT.md)
+- [چک‌لیست بازسازی](docs/engineering/REBUILD-001_ACCEPTANCE_CHECKLIST.md)
+- [امنیت مخزن](SECURITY.md)
+- [تاریخچه تغییرات](CHANGELOG.md)
 
-تاریخچه تغییرات: [CHANGELOG.md](CHANGELOG.md)
+## وضعیت توسعه
+- شاخه کاری بازسازی: `rebuild/product-aligned-foundation`
+- وضعیت فعلی: بازسازی کنترل‌شده و آزمون مرحله‌ای؛ هنوز نسخه آماده انتشار یا تأیید نهایی محصول نیست.
+- هیچ قابلیت یا صفحه‌ای صرفاً با وجود کد، تکمیل‌شده محسوب نمی‌شود؛ معیارهای پذیرش، CI، آزمون دستگاه و تأییدهای لازم باید ثبت شوند.
