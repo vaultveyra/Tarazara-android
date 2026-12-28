@@ -71,6 +71,10 @@ fun TarazaraCatalogApp(
     val categories = uiState.categories
     val units = uiState.units
     val snackbarHostState = remember { SnackbarHostState() }
+    val duplicateSkuMessage = stringResource(R.string.catalog_duplicate_sku)
+    val duplicateBarcodeMessage = stringResource(R.string.catalog_duplicate_barcode)
+    val duplicateBothMessage = stringResource(R.string.catalog_duplicate_sku_and_barcode)
+    val saveFailedMessage = stringResource(R.string.catalog_save_failed)
     var showForm by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showForm) { onFormVisibilityChanged(showForm) }
     var editingItemId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -84,13 +88,13 @@ fun TarazaraCatalogApp(
                 editingItemId = null
             }
             uiState.saveResult == CatalogSaveResult.DUPLICATE_SKU ->
-                snackbarHostState.showSnackbar("کد کالا تکراری است.")
+                snackbarHostState.showSnackbar(duplicateSkuMessage)
             uiState.saveResult == CatalogSaveResult.DUPLICATE_BARCODE ->
-                snackbarHostState.showSnackbar("بارکد قبلاً ثبت شده است.")
+                snackbarHostState.showSnackbar(duplicateBarcodeMessage)
             uiState.saveResult == CatalogSaveResult.DUPLICATE_SKU_AND_BARCODE ->
-                snackbarHostState.showSnackbar("کد کالا و بارکد تکراری هستند.")
+                snackbarHostState.showSnackbar(duplicateBothMessage)
             uiState.saveFailed ->
-                snackbarHostState.showSnackbar("ذخیره کالا انجام نشد. دوباره تلاش کنید.")
+                snackbarHostState.showSnackbar(saveFailedMessage)
         }
         if (uiState.saveResult != null || uiState.saveFailed) {
             viewModel.consumeSaveFeedback()
