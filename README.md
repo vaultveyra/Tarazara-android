@@ -11,6 +11,7 @@
 - [Design System](DESIGN_SYSTEM.md) — پیش‌نویس سیستم طراحی؛ هنوز نیازمند تکمیل و تأیید.
 - [اطلس طراحی صفحات](DESIGN_SCREENS.md) — فهرست صفحات و وضعیت تأیید آن‌ها.
 - [وضعیت پیاده‌سازی](docs/engineering/IMPLEMENTATION_STATUS.md) — گزارش فنی و وضعیت واقعی ماژول‌ها.
+- [REF-08 مدیریت داده‌ها و پشتیبان‌گیری](docs/REF-08_TARAZARA_DATA_MANAGEMENT_v1.1.md) — مرجع تخصصی تابع سند مادر.
 - [ممیزی پایه](docs/engineering/AUDIT-001_BASELINE_REBUILD_AUDIT.md)
 - [چک‌لیست بازسازی](docs/engineering/REBUILD-001_ACCEPTANCE_CHECKLIST.md)
 - [امنیت مخزن](SECURITY.md)
