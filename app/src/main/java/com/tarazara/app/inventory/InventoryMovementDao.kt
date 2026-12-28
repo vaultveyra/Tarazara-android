@@ -10,7 +10,7 @@ import com.tarazara.app.catalog.CatalogItemType
 import kotlinx.coroutines.flow.Flow
 
 enum class InventoryMovementSaveResult { SAVED, ITEM_NOT_FOUND, ITEM_NOT_STOCK_TRACKED, INVALID_QUANTITY, NEGATIVE_STOCK, DUPLICATE_OPENING, INVALID_REVERSAL_REQUEST }
-enum class InventoryMovementReverseResult { SAVED, MOVEMENT_NOT_FOUND, ITEM_NOT_STOCK_TRACKED, ALREADY_REVERSED, CANNOT_REVERSE_REVERSAL, NEGATIVE_STOCK }
+enum class InventoryMovementReverseResult { SAVED, MOVEMENT_NOT_FOUND, ITEM_NOT_STOCK_TRACKED, ALREADY_REVERSED, CANNOT_REVERSE_REVERSAL, NEGATIVE_STOCK, INVALID_REVERSAL_REQUEST, DUPLICATE_ID }
 
 @Dao
 interface InventoryMovementDao {
@@ -71,6 +71,10 @@ interface InventoryMovementDao {
     ): InventoryMovementReverseResult {
         val original = findMovement(originalMovementId) ?: return InventoryMovementReverseResult.MOVEMENT_NOT_FOUND
         if (original.reversalOfMovementId != null) return InventoryMovementReverseResult.CANNOT_REVERSE_REVERSAL
+        if (reversalId <= 0L || occurredAtEpochMillis <= 0L) {
+            return InventoryMovementReverseResult.INVALID_REVERSAL_REQUEST
+        }
+        if (findMovement(reversalId) != null) return InventoryMovementReverseResult.DUPLICATE_ID
         if (hasReversal(originalMovementId)) return InventoryMovementReverseResult.ALREADY_REVERSED
         val item = findCatalogItem(original.catalogItemId) ?: return InventoryMovementReverseResult.MOVEMENT_NOT_FOUND
         if (item.type != CatalogItemType.STOCK_TRACKED.name) return InventoryMovementReverseResult.ITEM_NOT_STOCK_TRACKED
