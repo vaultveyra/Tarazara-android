@@ -33,10 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,16 +43,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
 import com.tarazara.app.catalog.CatalogItem
+import com.tarazara.app.catalog.CatalogViewModel
+import com.tarazara.app.catalog.catalogViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tarazara.app.catalog.CatalogItemDraft
 import com.tarazara.app.catalog.CatalogItemType
 import com.tarazara.app.catalog.CatalogSaveResult
 import com.tarazara.app.catalog.validateCatalogItemDraft
-import com.tarazara.app.catalog.CatalogRepository
-import com.tarazara.app.data.TarazaraDatabase
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import java.util.UUID
 import com.tarazara.app.ui.components.TarazaraAmountField
 import com.tarazara.app.ui.components.TarazaraOutlinedCard
@@ -66,24 +62,40 @@ import com.tarazara.app.ui.components.TarazaraStatusPill
 private enum class CatalogFilter { ALL, PRODUCTS, SERVICES }
 
 @Composable
-fun TarazaraCatalogApp(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
-    val context = LocalContext.current
-    val repository = remember(context) {
-        CatalogRepository(
-            TarazaraDatabase.getInstance(context).catalogItemDao(),
-            TarazaraDatabase.getInstance(context).catalogOptionDao()
-        )
-    }
-    val catalogItems by repository.observeItems().collectAsState(initial = emptyList())
-    val categories by repository.observeCategories().collectAsState(initial = emptyList())
-    val units by repository.observeUnits().collectAsState(initial = emptyList())
-    val coroutineScope = rememberCoroutineScope()
+fun TarazaraCatalogApp(
+    onFormVisibilityChanged: (Boolean) -> Unit = {},
+    viewModel: CatalogViewModel = catalogViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val catalogItems = uiState.items
+    val categories = uiState.categories
+    val units = uiState.units
     val snackbarHostState = remember { SnackbarHostState() }
     var showForm by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showForm) { onFormVisibilityChanged(showForm) }
     var editingItemId by rememberSaveable { mutableStateOf<Long?>(null) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val editingItem = catalogItems.firstOrNull { it.id == editingItemId }
+
+    LaunchedEffect(uiState.saveResult, uiState.saveFailed) {
+        when {
+            uiState.saveResult == CatalogSaveResult.SAVED -> {
+                showForm = false
+                editingItemId = null
+            }
+            uiState.saveResult == CatalogSaveResult.DUPLICATE_SKU ->
+                snackbarHostState.showSnackbar("کد کالا تکراری است.")
+            uiState.saveResult == CatalogSaveResult.DUPLICATE_BARCODE ->
+                snackbarHostState.showSnackbar("بارکد قبلاً ثبت شده است.")
+            uiState.saveResult == CatalogSaveResult.DUPLICATE_SKU_AND_BARCODE ->
+                snackbarHostState.showSnackbar("کد کالا و بارکد تکراری هستند.")
+            uiState.saveFailed ->
+                snackbarHostState.showSnackbar("ذخیره کالا انجام نشد. دوباره تلاش کنید.")
+        }
+        if (uiState.saveResult != null || uiState.saveFailed) {
+            viewModel.consumeSaveFeedback()
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -99,32 +111,7 @@ fun TarazaraCatalogApp(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
                     showForm = false
                     editingItemId = null
                 },
-                onSave = { item ->
-                    coroutineScope.launch {
-                        try {
-                            when (repository.save(item)) {
-                                CatalogSaveResult.SAVED -> {
-                                    showForm = false
-                                    editingItemId = null
-                                }
-                                CatalogSaveResult.DUPLICATE_SKU -> snackbarHostState.showSnackbar(
-                                    context.getString(R.string.catalog_duplicate_sku)
-                                )
-                                CatalogSaveResult.DUPLICATE_BARCODE -> snackbarHostState.showSnackbar(
-                                    context.getString(R.string.catalog_duplicate_barcode)
-                                )
-                                CatalogSaveResult.DUPLICATE_SKU_AND_BARCODE -> snackbarHostState.showSnackbar(
-                                    context.getString(R.string.catalog_duplicate_sku_and_barcode)
-                                )
-                            }
-                        } catch (error: Exception) {
-                            if (error is CancellationException) throw error
-                            snackbarHostState.showSnackbar(
-                                context.getString(R.string.catalog_save_failed)
-                            )
-                        }
-                    }
-                }
+                onSave = viewModel::save
             )
         } else {
             CatalogListScreen(
