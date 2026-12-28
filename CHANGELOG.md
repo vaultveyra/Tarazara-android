@@ -347,3 +347,9 @@
 - Negative outstanding values are surfaced as an error state rather than hidden by clamping, preserving visibility of any historical over-allocation.
 - Added instrumentation assertions for multi-invoice partial allocations and for balances returning to zero after reversal.
 - Invoice allocation remains atomic and DAO validation remains authoritative; UI display is informational and does not replace transactional validation.
+
+
+## 2026-12-28 — Master reference v2.3.0 / CR-010
+- Approved the data-management center under Settings → Data Management.
+- Added REF-08 v1.1.0 covering configurable automatic backups/retention/import policies, mandatory encryption for portable backups, and cloud opt-in disabled by default.
+- Added a dedicated live checklist; all implementation and QA items remain open. No app UI/code was changed.
