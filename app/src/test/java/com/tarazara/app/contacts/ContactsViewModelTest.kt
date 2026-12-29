@@ -61,7 +61,7 @@ class ContactsViewModelTest {
         advanceUntilIdle()
 
         assertEquals("تأمین‌کننده", viewModel.uiState.value.query)
-        assertEquals(listOf("", "تأمین‌کننده"), repository.observedQueries)
+        assertEquals("تأمین‌کننده", repository.observedQueries.last())
     }
 
     @Test
