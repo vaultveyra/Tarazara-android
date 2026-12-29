@@ -1,4 +1,11 @@
 ## [0.24.0-audit] — 2026-12-28
+
+## [2.5.0] - 2026-12-29
+### Added
+- Consolidated repository security, Android signing-key custody, GitHub Actions Secrets, sensitive-file protection, Release signing controls, and the distinction between app signing and user licensing into `MASTER_REFERENCE.md` section 40 (CR-012).
+### Clarified
+- Kept the official repository `VaultVeyra/Tarazara-android` public, consistent with the approved product decision; obsolete instructions targeting `caffeefile/tarazara-android` are superseded.
+- Kept Debug CI independent from Release-signing secrets; real keystore creation, secret registration, and signed-release verification remain open.
 - افزودن ممیزی دامنه و معماری `AUDIT-002` بر اساس بازبینی ۸۰ فایل PR شماره 4.
 - ثبت شکاف اعتبارسنجی ورودی گردش دستی انبار، نبود Schema snapshotهای Room در مخزن، و ناتمام‌بودن جداسازی UI از لایه داده.
 - ثبت ریسک‌های نیازمند آزمون درباره overflow محاسبات تجمعی و برخورد شناسه‌ها؛ این موارد باگ قطعی اعلام نشده‌اند.
