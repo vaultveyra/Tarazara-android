@@ -273,5 +273,6 @@
 - [x] SHA-256 فایل Schema در دو Artifact مستقل CI یکسان است.
 - [x] تمام ۵۹ فایل `app/src/` و فایل `app/build.gradle.kts` در Commit تولیدکننده Artifact `a9968cfa` با HEAD مستنداتی `0192d470` از نظر blob SHA یکسان‌اند.
 - [ ] ثبت فایل JSON تولیدشده در مسیر `app/schemas/com.tarazara.app.data.TarazaraDatabase/9.json` در Git؛ تا ثبت واقعی، AUD-002-02 باز می‌ماند.
-- [ ] نتیجه CI مستنداتی روی HEAD جدید و آزمون گوشی واقعی همچنان نیازمند بررسی‌اند.
+- [ ] CI مستنداتی Run `52540867915` روی Commit `0192d470` کامل نشد: Unit Tests و Debug APK موفق، Room Emulator tests لغوشده؛ CI کامل روی HEAD جدید `4c757efc` هنوز تأیید نشده است.
+- [ ] آزمون گوشی واقعی همچنان نیازمند بررسی است.
 - مرجع جزئیات: `docs/engineering/ROOM_SCHEMA_CI_VERIFICATION_2026-12-29.md`.
