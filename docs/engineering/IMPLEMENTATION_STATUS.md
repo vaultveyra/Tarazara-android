@@ -255,3 +255,13 @@
 - یافته‌های باز: اعتبارسنجی ناقص شناسه/زمان در ثبت گردش دستی انبار؛ نبود Schema snapshotهای Room در `app/schemas`؛ و باقی‌ماندن دسترسی مستقیم چند صفحه Compose به DAO/Database.
 - ریسک‌های نیازمند آزمون بیشتر: overflow تجمیع‌های مالی و برخورد شناسه‌های تصادفی.
 - این موارد به‌عنوان بازبینی/ریسک ثبت شده‌اند؛ هیچ‌یک در این مرحله اصلاح یا به‌عنوان رفع‌شده اعلام نشده‌اند.
+
+
+## راستی‌آزمایی تکمیلی CI — 2026-12-28 (Commit 4f0459c)
+- Run 52378622325 در Attempt 2 با نتیجه موفق کامل شد؛ Unit Tests، ساخت Debug APK، اجرای :app:connectedDebugAndroidTest و بارگذاری Artifactها موفق بودند.
+- گزارش XML از Artifact دانلود و مستقیماً بررسی شد: 24 تست Instrumentation، 8 گروه تست، صفر failure، صفر error و صفر skipped؛ فایل test-result-exit-code.txt مقدار 0 داشت.
+- دو آزمون مهاجرت migrationFromVersion1PreservesCatalogAndCreatesAllVersion9Tables و migrationFromVersion2PreservesCatalogAndCreatesInventoryLedger در گزارش واقعی دیده شدند و هر دو موفق بودند.
+- Artifactها: tarazara-instrumentation-diagnostics با حجم 305,894 بایت و tarazara-debug با حجم 12,119,352 بایت.
+- تلاش اول همان Run در نصب APK آزمون با INSTALL_FAILED_VERIFICATION_FAILURE متوقف شد و صفر تست اجرا کرد؛ Attempt 2 موفق، آن رخداد را به‌عنوان مشکل محیط/نصب موقت روشن کرد.
+- در لاگ، وظیفه اصلی :app:copyRoomSchemas در مرحله Build اجرا شد؛ خط :app:copyRoomSchemas NO-SOURCE مربوط به compile مرحله AndroidTest است و به‌تنهایی نشانه شکست تولید Schema نیست. بااین‌حال پوشه app/schemas در Git هنوز فقط .gitkeep دارد؛ Snapshot نسخه‌بندی‌شده تا ثبت واقعی JSON در مخزن همچنان باز است.
+- برای جمع‌آوری قابل‌بررسی Snapshotها، Workflow در Commit 8a3a0ff مسیر app/schemas/**/*.json را به Artifact تشخیصی افزوده است؛ CI این تغییر هنوز در حال اجراست و تا بررسی Artifact نتیجه‌ای درباره وجود فایل JSON اعلام نمی‌شود.
