@@ -23,12 +23,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,7 +42,7 @@ import com.tarazara.app.contacts.ContactPersonType
 import com.tarazara.app.contacts.ContactRole
 import com.tarazara.app.contacts.ContactSaveResult
 import com.tarazara.app.contacts.ContactWithRoles
-import com.tarazara.app.data.TarazaraDatabase
+import com.tarazara.app.contacts.ContactsViewModel
 import com.tarazara.app.ui.components.TarazaraOutlinedCard
 import com.tarazara.app.ui.components.TarazaraPrimaryButton
 import com.tarazara.app.ui.components.TarazaraSecondaryButton
@@ -205,6 +204,7 @@ private fun ContactCard(
 private fun ContactForm(
     modifier: Modifier = Modifier,
     initial: ContactWithRoles?,
+    isSaving: Boolean = false,
     onBack: () -> Unit,
     onSave: (ContactEntity, Set<ContactRole>) -> Unit
 ) {
@@ -341,6 +341,7 @@ private fun ContactForm(
             }
         }
         TarazaraPrimaryButton(
+            enabled = !isSaving,
             onClick = {
                 submitted = true
                 if (displayName.isNotBlank() && roles.isNotEmpty()) {
