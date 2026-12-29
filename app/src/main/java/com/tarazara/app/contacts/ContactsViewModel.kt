@@ -8,8 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -30,25 +29,29 @@ class ContactsViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ContactsUiState())
     val uiState: StateFlow<ContactsUiState> = _uiState.asStateFlow()
+    private val queryFlow = MutableStateFlow("")
 
     init {
         viewModelScope.launch {
-            _uiState
-                .flatMapLatest { state -> repository.observeContacts(state.query) }
-                .catch { error ->
-                    if (error is CancellationException) throw error
+            queryFlow.collectLatest { query ->
+                try {
+                    repository.observeContacts(query).collect { contacts ->
+                        _uiState.update {
+                            it.copy(contacts = contacts, isLoading = false, loadFailed = false)
+                        }
+                    }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
                     _uiState.update { it.copy(isLoading = false, loadFailed = true) }
                 }
-                .collect { contacts ->
-                    _uiState.update {
-                        it.copy(contacts = contacts, isLoading = false, loadFailed = false)
-                    }
-                }
+            }
         }
     }
 
     fun setQuery(query: String) {
         _uiState.update { it.copy(query = query, isLoading = true, loadFailed = false) }
+        queryFlow.value = query
     }
 
     fun save(contact: ContactEntity, roles: Set<ContactRole>) {
