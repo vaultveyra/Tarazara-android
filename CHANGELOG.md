@@ -1,3 +1,9 @@
+## [2.5.1] - 2026-12-29
+### Changed
+- Aligned Android Release-signing documentation with the previously approved security-workflow pattern: Tarazara uses an independent keystore and independent secret values; no keys or secret values are shared across repositories.
+- Standardized the keystore Base64 secret name to `SIGNING_KEYSTORE_B64`, matching the approved workflow pattern.
+- Clarified that the master reference and Tarazara's own approved workflow are authoritative; loose external guide files are not execution sources.
+
 ## [2.5.0] - 2026-12-29
 ### Added
 - Consolidated repository security, Android signing-key custody, GitHub Actions Secrets, sensitive-file protection, Release signing controls, and the distinction between app signing and user licensing into `MASTER_REFERENCE.md` section 40 (CR-012).
