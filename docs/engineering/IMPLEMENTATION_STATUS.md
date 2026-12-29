@@ -276,3 +276,14 @@
 - [ ] CI مستنداتی Run `52540867915` روی Commit `0192d470` کامل نشد: Unit Tests و Debug APK موفق، Room Emulator tests لغوشده؛ CI کامل روی HEAD جدید `4c757efc` هنوز تأیید نشده است.
 - [ ] آزمون گوشی واقعی همچنان نیازمند بررسی است.
 - مرجع جزئیات: `docs/engineering/ROOM_SCHEMA_CI_VERIFICATION_2026-12-29.md`.
+
+
+## مهاجرت معماری صفحه مخاطبان — 2026-12-29
+- پیاده‌سازی اولیه `ContactRepositoryContract` و `ContactRepository` برای جداسازی دسترسی DAO انجام شد.
+- `ContactsViewModel` با `StateFlow` مدیریت جست‌وجو، ذخیره، وضعیت فعال/غیرفعال و بازخورد خطا را بر عهده گرفت.
+- Factory و Provider در composition root برنامه ثبت شدند.
+- `ContactsScreen` به `collectAsStateWithLifecycle()` منتقل شد و دیگر Database/DAO را مستقیم نمی‌سازد یا فراخوانی نمی‌کند.
+- فرم و متن‌های فارسی و قرارداد فعلی `ContactSaveResult` حفظ شدند؛ DAO و تراکنش ذخیره نقش‌ها تغییر نکردند.
+- Commit کد UI: `f45c5117dad19932669a06ae8645cd80ad076d96`.
+- **وضعیت پذیرش:** در انتظار اجرای کامل CI روی HEAD جدید؛ تا دریافت نتیجه Build، Unit Tests و Room Instrumentation، این مهاجرت موقت/در حال اعتبارسنجی است.
+- **موارد بعدی:** آزمون واحد مستقل ViewModel/Repository، بررسی بارگذاری/خطا در UI و سپس مهاجرت مرحله‌ای صفحه انبار؛ قرارداد AUD-002-01 همچنان نیازمند تصمیم مستقل است.
