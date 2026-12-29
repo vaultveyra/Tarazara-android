@@ -265,3 +265,13 @@
 - تلاش اول همان Run در نصب APK آزمون با INSTALL_FAILED_VERIFICATION_FAILURE متوقف شد و صفر تست اجرا کرد؛ Attempt 2 موفق، آن رخداد را به‌عنوان مشکل محیط/نصب موقت روشن کرد.
 - در لاگ، وظیفه اصلی :app:copyRoomSchemas در مرحله Build اجرا شد؛ خط :app:copyRoomSchemas NO-SOURCE مربوط به compile مرحله AndroidTest است و به‌تنهایی نشانه شکست تولید Schema نیست. بااین‌حال پوشه app/schemas در Git هنوز فقط .gitkeep دارد؛ Snapshot نسخه‌بندی‌شده تا ثبت واقعی JSON در مخزن همچنان باز است.
 - برای جمع‌آوری قابل‌بررسی Snapshotها، Workflow در Commit 8a3a0ff مسیر app/schemas/**/*.json را به Artifact تشخیصی افزوده است؛ CI این تغییر هنوز در حال اجراست و تا بررسی Artifact نتیجه‌ای درباره وجود فایل JSON اعلام نمی‌شود.
+
+
+## تکمیل شواهد Room Schema — 2026-12-29
+- [x] فایل JSON واقعی Schema نسخه ۹ از Artifact تشخیصی GitHub Actions استخراج و مستقل بررسی شد؛ فایل توسط Room تولید شده و دستی ساخته نشده است.
+- [x] مشخصات تأییدشده: ۱۲ Entity، اندازه 41,848 بایت، identityHash برابر `48619c4c9d0a699a32d00489f5339560` و SHA-256 برابر `0bf2a1fa1d680ef1d801d20dd1358e7d4d6973246ba78513b561b03b643f6179`.
+- [x] SHA-256 فایل Schema در دو Artifact مستقل CI یکسان است.
+- [x] تمام ۵۹ فایل `app/src/` و فایل `app/build.gradle.kts` در Commit تولیدکننده Artifact `a9968cfa` با HEAD مستنداتی `0192d470` از نظر blob SHA یکسان‌اند.
+- [ ] ثبت فایل JSON تولیدشده در مسیر `app/schemas/com.tarazara.app.data.TarazaraDatabase/9.json` در Git؛ تا ثبت واقعی، AUD-002-02 باز می‌ماند.
+- [ ] نتیجه CI مستنداتی روی HEAD جدید و آزمون گوشی واقعی همچنان نیازمند بررسی‌اند.
+- مرجع جزئیات: `docs/engineering/ROOM_SCHEMA_CI_VERIFICATION_2026-12-29.md`.
