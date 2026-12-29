@@ -86,3 +86,12 @@
 - [ ] آزمون مرزی overflow و مدیریت تعارض شناسه.
 - [ ] برنامه انتقال تدریجی صفحات باقی‌مانده به Repository/ViewModel.
 - [ ] آزمون گوشی واقعی و پذیرش نهایی.
+
+
+### شواهد CI تکمیلی — Commit 4f0459c — 2026-12-28
+- [x] اجرای مجدد Run 52378622325 (Attempt 2) با موفقیت کامل؛ Unit Tests و Debug APK.
+- [x] اجرای واقعی Room Instrumentation روی Emulator؛ گزارش XML شامل 24 تست، صفر failure/error/skipped و exit code صفر.
+- [x] آزمون‌های مهاجرت ۱→۹ و ۲→۹ در همین گزارش اجرا و موفق شدند.
+- [x] Artifactهای تشخیصی و APK دریافت شدند.
+- [ ] ثبت Snapshotهای واقعی Room در Git؛ Workflow اکنون JSONهای app/schemas/**/*.json را نیز در Artifact نگه می‌دارد و اجرای اعتبارسنجی Commit 8a3a0ff در جریان است.
+- [ ] آزمون روی گوشی واقعی، بازبینی کامل Diff و تأیید مالک محصول همچنان باز هستند.
