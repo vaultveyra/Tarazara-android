@@ -54,17 +54,38 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 @Composable
-fun ContactsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
+fun ContactsScreen(
+    onFormVisibilityChanged: (Boolean) -> Unit = {},
+    viewModel: ContactsViewModel = contactsViewModel()
+) {
     val context = LocalContext.current
-    val dao = remember(context) { TarazaraDatabase.getInstance(context).contactDao() }
-    var query by rememberSaveable { mutableStateOf("") }
-    val contacts by dao.searchContacts(query.trim(), includeInactive = true).collectAsState(initial = emptyList())
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val contacts = uiState.contacts
     var showForm by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val selectedContact = contacts.firstOrNull { it.contact.id == editingId }
-    val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    var query by rememberSaveable { mutableStateOf("") }
+
+    LaunchedEffect(query) { viewModel.setQuery(query) }
     LaunchedEffect(showForm) { onFormVisibilityChanged(showForm) }
+    LaunchedEffect(uiState.saveResult, uiState.saveFailed, uiState.actionFailed, uiState.loadFailed) {
+        val message = when {
+            uiState.saveResult == ContactSaveResult.SAVED -> R.string.contacts_saved
+            uiState.saveResult == ContactSaveResult.INVALID_CONTACT -> R.string.contacts_invalid
+            uiState.saveResult == ContactSaveResult.INVALID_ROLES -> R.string.contacts_role_required
+            uiState.saveResult == ContactSaveResult.NOT_FOUND -> R.string.contacts_save_failed
+            uiState.saveFailed || uiState.actionFailed || uiState.loadFailed -> R.string.contacts_save_failed
+            else -> null
+        }
+        if (message != null) snackbar.showSnackbar(context.getString(message))
+        if (uiState.saveResult == ContactSaveResult.SAVED) {
+            showForm = false
+            editingId = null
+        }
+        if (uiState.saveResult != null || uiState.saveFailed) viewModel.consumeSaveFeedback()
+        if (uiState.actionFailed) viewModel.consumeActionFeedback()
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -74,23 +95,9 @@ fun ContactsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
             ContactForm(
                 modifier = Modifier.padding(padding),
                 initial = selectedContact,
+                isSaving = uiState.isSaving,
                 onBack = { showForm = false; editingId = null },
-                onSave = { contact, roles ->
-                    scope.launch {
-                        val result = dao.saveContact(contact, roles)
-                        val message = when (result) {
-                            ContactSaveResult.SAVED -> R.string.contacts_saved
-                            ContactSaveResult.INVALID_CONTACT -> R.string.contacts_invalid
-                            ContactSaveResult.INVALID_ROLES -> R.string.contacts_role_required
-                            ContactSaveResult.NOT_FOUND -> R.string.contacts_save_failed
-                        }
-                        snackbar.showSnackbar(context.getString(message))
-                        if (result == ContactSaveResult.SAVED) {
-                            showForm = false
-                            editingId = null
-                        }
-                    }
-                }
+                onSave = viewModel::save
             )
         } else {
             Column(
@@ -133,11 +140,7 @@ fun ContactsScreen(onFormVisibilityChanged: (Boolean) -> Unit = {}) {
                             ContactCard(
                                 item = item,
                                 onEdit = { editingId = item.contact.id; showForm = true },
-                                onActiveChange = { active ->
-                                    scope.launch {
-                                        dao.setActive(item.contact.id, active, System.currentTimeMillis())
-                                    }
-                                }
+                                onActiveChange = { active -> viewModel.setActive(item.contact.id, active) }
                             )
                         }
                     }
