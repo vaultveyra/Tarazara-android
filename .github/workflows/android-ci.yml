@@ -67,6 +67,7 @@ jobs:
           path: |
             app/build/reports/androidTests/connected/debug/**
             app/build/outputs/androidTest-results/connected/**
+            app/schemas/**/*.json
           if-no-files-found: warn
 
       - name: Upload debug APK
