@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModelProvider
 import com.tarazara.app.catalog.CatalogRepository
 import com.tarazara.app.catalog.CatalogViewModel
 import com.tarazara.app.catalog.CatalogViewModelFactory
+import com.tarazara.app.contacts.ContactRepository
+import com.tarazara.app.contacts.ContactsViewModelFactory
 import com.tarazara.app.data.TarazaraDatabase
 
 /**
@@ -36,5 +38,13 @@ class TarazaraAppContainer(application: Application) {
 
     val catalogViewModelFactory: ViewModelProvider.Factory by lazy {
         CatalogViewModelFactory(catalogRepository)
+    }
+
+    private val contactRepository by lazy {
+        ContactRepository(database.contactDao())
+    }
+
+    val contactsViewModelFactory: ViewModelProvider.Factory by lazy {
+        ContactsViewModelFactory(contactRepository)
     }
 }
