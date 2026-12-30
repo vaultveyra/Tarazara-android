@@ -9,12 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,8 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.tarazara.app.catalog.CatalogItemEntity
-import com.tarazara.app.data.TarazaraDatabase
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tarazara.app.inventory.InventoryMovementEntity
 import com.tarazara.app.inventory.InventoryMovementSaveResult
 import com.tarazara.app.inventory.InventoryMovementReverseResult
@@ -49,40 +48,23 @@ import com.tarazara.app.inventory.effectiveSignedQuantity
 import com.tarazara.app.ui.components.TarazaraOutlinedCard
 import com.tarazara.app.ui.components.TarazaraPrimaryButton
 import com.tarazara.app.ui.components.TarazaraSectionHeader
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.util.UUID
+import java.util.Locale
 
 @Composable
 fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val database = remember(context) { TarazaraDatabase.getInstance(context) }
-    val items by database.catalogItemDao().observeAll().collectAsState(initial = emptyList())
-    val stockItems = items.filter { it.type == "STOCK_TRACKED" }
-    var selectedItemId by rememberSaveable { mutableStateOf<Long?>(null) }
-    val selectedItem = stockItems.firstOrNull { it.id == selectedItemId } ?: stockItems.firstOrNull()
-    val stockFlow = remember(selectedItem?.id) {
-        selectedItem?.let { database.inventoryMovementDao().observeStockMicros(it.id) } ?: flowOf(0L)
-    }
-    val movementFlow = remember(selectedItem?.id) {
-        selectedItem?.let { database.inventoryMovementDao().observeMovements(it.id) }
-            ?: flowOf(emptyList())
-    }
-    val reversedIdsFlow = remember(selectedItem?.id) {
-        selectedItem?.let { database.inventoryMovementDao().observeReversedMovementIds(it.id) }
-            ?: flowOf(emptyList())
-    }
-    val currentStock by stockFlow.collectAsState(initial = 0L)
-    val movements by movementFlow.collectAsState(initial = emptyList())
-    val reversedMovementIds by reversedIdsFlow.collectAsState(initial = emptyList())
-    val reversedMovementIdSet = remember(reversedMovementIds) { reversedMovementIds.toSet() }
-    val scope = rememberCoroutineScope()
+    val viewModel = inventoryLedgerViewModel()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val stockItems = uiState.items
+    val selectedItem = stockItems.firstOrNull { it.id == uiState.selectedItemId }
+        ?: stockItems.firstOrNull()
     val snackbar = remember { SnackbarHostState() }
-    var movementPendingReversal by remember { mutableStateOf<InventoryMovementEntity?>(null) }
-    var invalidQuantity by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
+    var movementPendingReversal by remember { mutableStateOf<InventoryMovementEntity?>(null) }
     var itemMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var typeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var typeName by rememberSaveable { mutableStateOf(InventoryMovementType.OPENING_IN.name) }
@@ -90,6 +72,47 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
     var note by rememberSaveable { mutableStateOf("") }
 
     val selectedType = InventoryMovementType.valueOf(typeName)
+
+    LaunchedEffect(uiState.saveResult, uiState.reverseResult, uiState.actionFailed) {
+        when (uiState.saveResult) {
+            InventoryMovementSaveResult.SAVED -> {
+                quantityText = ""
+                note = ""
+                snackbar.showSnackbar(context.getString(R.string.inventory_saved))
+            }
+            InventoryMovementSaveResult.NEGATIVE_STOCK ->
+                snackbar.showSnackbar(context.getString(R.string.inventory_negative_stock))
+            InventoryMovementSaveResult.INVALID_QUANTITY ->
+                snackbar.showSnackbar(context.getString(R.string.inventory_invalid_quantity))
+            InventoryMovementSaveResult.DUPLICATE_OPENING ->
+                snackbar.showSnackbar(context.getString(R.string.inventory_duplicate_opening))
+            InventoryMovementSaveResult.ITEM_NOT_FOUND,
+            InventoryMovementSaveResult.ITEM_NOT_STOCK_TRACKED ->
+                snackbar.showSnackbar(context.getString(R.string.inventory_save_failed))
+            null -> Unit
+        }
+        when (uiState.reverseResult) {
+            InventoryMovementReverseResult.SAVED ->
+                snackbar.showSnackbar(context.getString(R.string.inventory_reversal_saved))
+            InventoryMovementReverseResult.ALREADY_REVERSED ->
+                snackbar.showSnackbar(context.getString(R.string.inventory_already_reversed))
+            InventoryMovementReverseResult.NEGATIVE_STOCK ->
+                snackbar.showSnackbar(context.getString(R.string.inventory_reversal_negative_stock))
+            InventoryMovementReverseResult.MOVEMENT_NOT_FOUND,
+            InventoryMovementReverseResult.ITEM_NOT_STOCK_TRACKED,
+            InventoryMovementReverseResult.CANNOT_REVERSE_REVERSAL,
+            InventoryMovementReverseResult.INVALID_REVERSAL_REQUEST,
+            InventoryMovementReverseResult.DUPLICATE_ID ->
+                snackbar.showSnackbar(context.getString(R.string.inventory_reversal_failed))
+            null -> Unit
+        }
+        if (uiState.actionFailed || uiState.loadFailed) {
+            snackbar.showSnackbar(context.getString(R.string.inventory_save_failed))
+        }
+        if (uiState.saveResult != null || uiState.reverseResult != null || uiState.actionFailed) {
+            viewModel.consumeFeedback()
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -121,7 +144,14 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
                 )
             }
 
-            if (stockItems.isEmpty()) {
+            if (uiState.isLoading) {
+                TarazaraOutlinedCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                        horizontalArrangement = Arrangement.Center
+                    ) { CircularProgressIndicator() }
+                }
+            } else if (stockItems.isEmpty()) {
                 TarazaraOutlinedCard {
                     TarazaraSectionHeader(
                         title = stringResource(R.string.inventory_empty_title),
@@ -160,14 +190,14 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
                             DropdownMenuItem(
                                 text = { Text(item.name) },
                                 onClick = {
-                                    selectedItemId = item.id
+                                    viewModel.selectItem(item.id)
                                     itemMenuExpanded = false
                                 }
                             )
                         }
                     }
                     Text(
-                        formatQuantityMicros(currentStock),
+                        formatQuantityMicros(uiState.stockMicros),
                         style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
@@ -234,44 +264,21 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
                     )
                     TarazaraPrimaryButton(
                         onClick = {
-                            val item = selectedItem ?: return@TarazaraPrimaryButton
-                            val quantity = parseQuantityMicrosOrNull(quantityText)
-                            if (quantity == null) {
-                                scope.launch { snackbar.showSnackbar(context.getString(R.string.inventory_invalid_quantity)) }
-                            } else {
-                                scope.launch {
-                                    val result = runCatching {
-                                        database.inventoryMovementDao().recordMovement(
-                                            InventoryMovementEntity(
-                                                id = UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE,
-                                                catalogItemId = item.id,
-                                                movementType = selectedType.name,
-                                                quantityMicros = quantity,
-                                                occurredAtEpochMillis = System.currentTimeMillis(),
-                                                note = note.trim()
-                                            )
-                                        )
-                                    }.getOrNull()
-                                    when (result) {
-                                        InventoryMovementSaveResult.SAVED -> {
-                                            quantityText = ""
-                                            note = ""
-                                            snackbar.showSnackbar(context.getString(R.string.inventory_saved))
-                                        }
-                                        InventoryMovementSaveResult.NEGATIVE_STOCK ->
-                                            snackbar.showSnackbar(context.getString(R.string.inventory_negative_stock))
-                                        InventoryMovementSaveResult.INVALID_QUANTITY ->
-                                            snackbar.showSnackbar(context.getString(R.string.inventory_invalid_quantity))
-                                        InventoryMovementSaveResult.DUPLICATE_OPENING ->
-                                            snackbar.showSnackbar(context.getString(R.string.inventory_duplicate_opening))
-                                        else -> snackbar.showSnackbar(context.getString(R.string.inventory_save_failed))
+                            if (!uiState.isSaving) {
+                                val quantity = parseQuantityMicrosOrNull(quantityText)
+                                if (quantity == null) {
+                                    scope.launch {
+                                        snackbar.showSnackbar(context.getString(R.string.inventory_invalid_quantity))
                                     }
+                                } else {
+                                    viewModel.recordMovement(selectedType, quantity, note)
                                 }
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(stringResource(R.string.inventory_save_movement))
+                        if (uiState.isSaving) CircularProgressIndicator()
+                        else Text(stringResource(R.string.inventory_save_movement))
                     }
                 }
 
@@ -280,14 +287,14 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
                         title = stringResource(R.string.inventory_history),
                         subtitle = stringResource(R.string.inventory_history_hint)
                     )
-                    if (movements.isEmpty()) {
+                    if (uiState.movements.isEmpty()) {
                         Text(
                             stringResource(R.string.inventory_history_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        movements.take(30).forEachIndexed { index, movement ->
+                        uiState.movements.take(30).forEachIndexed { index, movement ->
                             if (index > 0) Spacer(Modifier.height(10.dp))
                             val movementType = runCatching {
                                 InventoryMovementType.valueOf(movement.movementType)
@@ -300,7 +307,10 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Column(
+                                    Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
                                     Text(
                                         movementTypeLabel(movementType),
                                         style = MaterialTheme.typography.titleSmall,
@@ -330,11 +340,15 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
                                         fontWeight = FontWeight.Bold
                                     )
                                     if (movement.reversalOfMovementId == null &&
-                                        movement.id !in reversedMovementIdSet
+                                        movement.id !in uiState.reversedMovementIds
                                     ) {
                                         TextButton(
+                                            enabled = !uiState.isReversing,
                                             onClick = { movementPendingReversal = movement },
-                                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                                            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                                horizontal = 4.dp,
+                                                vertical = 0.dp
+                                            )
                                         ) {
                                             Text(stringResource(R.string.inventory_reverse_action))
                                         }
@@ -356,40 +370,29 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
 
     movementPendingReversal?.let { movement ->
         AlertDialog(
-            onDismissRequest = { movementPendingReversal = null },
+            onDismissRequest = { if (!uiState.isReversing) movementPendingReversal = null },
             title = { Text(stringResource(R.string.inventory_reverse_title)) },
             text = { Text(stringResource(R.string.inventory_reverse_confirmation)) },
             confirmButton = {
                 TextButton(
+                    enabled = !uiState.isReversing,
                     onClick = {
+                        viewModel.reverseMovement(
+                            movementId = movement.id,
+                            note = context.getString(R.string.inventory_reversal_note)
+                        )
                         movementPendingReversal = null
-                        scope.launch {
-                            val result = runCatching {
-                                database.inventoryMovementDao().reverseMovement(
-                                    originalMovementId = movement.id,
-                                    reversalId = UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE,
-                                    occurredAtEpochMillis = System.currentTimeMillis(),
-                                    note = context.getString(R.string.inventory_reversal_note)
-                                )
-                            }.getOrNull()
-                            when (result) {
-                                InventoryMovementReverseResult.SAVED ->
-                                    snackbar.showSnackbar(context.getString(R.string.inventory_reversal_saved))
-                                InventoryMovementReverseResult.ALREADY_REVERSED ->
-                                    snackbar.showSnackbar(context.getString(R.string.inventory_already_reversed))
-                                InventoryMovementReverseResult.NEGATIVE_STOCK ->
-                                    snackbar.showSnackbar(context.getString(R.string.inventory_reversal_negative_stock))
-                                else ->
-                                    snackbar.showSnackbar(context.getString(R.string.inventory_reversal_failed))
-                            }
-                        }
                     }
-                ) { Text(stringResource(R.string.inventory_reverse_confirm)) }
+                ) {
+                    if (uiState.isReversing) CircularProgressIndicator()
+                    else Text(stringResource(R.string.inventory_reverse_confirm))
+                }
             },
             dismissButton = {
-                TextButton(onClick = { movementPendingReversal = null }) {
-                    Text(stringResource(R.string.common_back))
-                }
+                TextButton(
+                    enabled = !uiState.isReversing,
+                    onClick = { movementPendingReversal = null }
+                ) { Text(stringResource(R.string.common_back)) }
             }
         )
     }
@@ -426,7 +429,7 @@ internal fun parseQuantityMicrosOrNull(input: String): Long? = runCatching {
 
 private fun formatQuantityMicros(value: Long): String {
     val text = BigDecimal.valueOf(value, 6).stripTrailingZeros().toPlainString()
-    return if (java.util.Locale.getDefault().language == "fa") {
+    return if (Locale.getDefault().language == "fa") {
         text.map { char ->
             if (char in '0'..'9') ('۰'.code + char.code - '0'.code).toChar() else char
         }.joinToString("")
