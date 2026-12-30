@@ -51,6 +51,8 @@ import com.tarazara.app.ui.components.TarazaraSectionHeader
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.text.DateFormat
+import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -145,7 +147,20 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
                 )
             }
 
-            if (uiState.isLoading) {
+            if (uiState.loadFailed) {
+                TarazaraOutlinedCard {
+                    TarazaraSectionHeader(
+                        title = stringResource(R.string.inventory_load_failed_title),
+                        subtitle = stringResource(R.string.inventory_load_failed_hint)
+                    )
+                    TarazaraPrimaryButton(
+                        onClick = { viewModel.retryLoad() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.inventory_retry))
+                    }
+                }
+            } else if (uiState.isLoading) {
                 TarazaraOutlinedCard {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -317,6 +332,25 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold
                                     )
+                                    Text(
+                                        stringResource(
+                                            R.string.inventory_movement_date,
+                                            formatMovementDateTime(movement.occurredAtEpochMillis)
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (movement.sourceDocumentType != null || movement.sourceDocumentId != null) {
+                                        Text(
+                                            stringResource(
+                                                R.string.inventory_source_reference,
+                                                movement.sourceDocumentType.orEmpty(),
+                                                movement.sourceDocumentId?.toString().orEmpty()
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                     if (movement.reversalOfMovementId != null) {
                                         Text(
                                             stringResource(R.string.inventory_reversal),
@@ -427,6 +461,13 @@ internal fun parseQuantityMicrosOrNull(input: String): Long? = runCatching {
     val micros = value.movePointRight(6).longValueExact()
     micros.takeIf { it > 0L }
 }.getOrNull()
+
+private fun formatMovementDateTime(epochMillis: Long): String =
+    DateFormat.getDateTimeInstance(
+        DateFormat.MEDIUM,
+        DateFormat.SHORT,
+        Locale.forLanguageTag("fa-IR")
+    ).format(Date(epochMillis))
 
 private fun formatQuantityMicros(value: Long): String {
     val text = BigDecimal.valueOf(value, 6).stripTrailingZeros().toPlainString()
