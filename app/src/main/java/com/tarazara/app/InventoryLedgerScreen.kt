@@ -73,7 +73,7 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
 
     val selectedType = InventoryMovementType.valueOf(typeName)
 
-    LaunchedEffect(uiState.saveResult, uiState.reverseResult, uiState.actionFailed) {
+    LaunchedEffect(uiState.saveResult, uiState.reverseResult, uiState.actionFailed, uiState.loadFailed) {
         when (uiState.saveResult) {
             InventoryMovementSaveResult.SAVED -> {
                 quantityText = ""
@@ -87,7 +87,8 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
             InventoryMovementSaveResult.DUPLICATE_OPENING ->
                 snackbar.showSnackbar(context.getString(R.string.inventory_duplicate_opening))
             InventoryMovementSaveResult.ITEM_NOT_FOUND,
-            InventoryMovementSaveResult.ITEM_NOT_STOCK_TRACKED ->
+            InventoryMovementSaveResult.ITEM_NOT_STOCK_TRACKED,
+            InventoryMovementSaveResult.INVALID_REVERSAL_REQUEST ->
                 snackbar.showSnackbar(context.getString(R.string.inventory_save_failed))
             null -> Unit
         }
