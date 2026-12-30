@@ -81,6 +81,7 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var movementPendingReversal by remember { mutableStateOf<InventoryMovementEntity?>(null) }
+    var invalidQuantity by remember { mutableStateOf(false) }
 
     var itemMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var typeMenuExpanded by rememberSaveable { mutableStateOf(false) }
