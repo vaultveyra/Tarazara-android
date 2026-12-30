@@ -100,6 +100,11 @@
     <string name="inventory_history">سوابق گردش</string>
     <string name="inventory_history_hint">آخرین ۳۰ رویداد ثبت‌شده برای قلم انتخابی</string>
     <string name="inventory_history_empty">هنوز گردش انباری برای این کالا ثبت نشده است.</string>
+    <string name="inventory_load_failed_title">بارگذاری دفتر انبار انجام نشد</string>
+    <string name="inventory_load_failed_hint">ارتباط با اطلاعات محلی برقرار نشد. پس از بررسی وضعیت برنامه دوباره تلاش کن.</string>
+    <string name="inventory_retry">تلاش دوباره</string>
+    <string name="inventory_movement_date">تاریخ و ساعت: %1$s</string>
+    <string name="inventory_source_reference">مرجع سند: %1$s · شناسه: %2$s</string>
     <string name="inventory_reversal">سند اصلاحی معکوس</string>
     <string name="inventory_type_opening">موجودی افتتاحیه</string>
     <string name="inventory_type_purchase">ورود از خرید</string>
