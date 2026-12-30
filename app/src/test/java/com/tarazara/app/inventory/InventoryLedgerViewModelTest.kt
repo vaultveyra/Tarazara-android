@@ -48,6 +48,7 @@ class InventoryLedgerViewModelTest {
     fun loadsStockTrackedItemsAndSelectsFirstItem() = runTest(dispatcher) {
         val item = stockItem(1L, "کالای آزمایشی")
         repository.items.value = listOf(item)
+        repository.stockFor(1L).value = 2_500_000L
 
         advanceUntilIdle()
 
