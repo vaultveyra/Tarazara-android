@@ -5,11 +5,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.tarazara.app.catalog.CatalogItemEntity
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -35,16 +35,24 @@ class InventoryLedgerViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(InventoryLedgerUiState())
     val uiState: StateFlow<InventoryLedgerUiState> = _uiState.asStateFlow()
-    private val selectedId = MutableStateFlow<Long?>(null)
+    private var itemsObservationJob: Job? = null
+    private var selectedItemObservationJob: Job? = null
 
     init {
-        viewModelScope.launch {
+        observeItems()
+        observeSelectedItem(null)
+    }
+
+    private fun observeItems() {
+        itemsObservationJob?.cancel()
+        itemsObservationJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, loadFailed = false) }
             try {
                 repository.observeStockTrackedItems().collect { items ->
                     _uiState.update { it.copy(items = items, isLoading = false, loadFailed = false) }
-                    val current = selectedId.value
-                    if (current == null || items.none { it.id == current }) {
-                        selectedId.value = items.firstOrNull()?.id
+                    val selectedId = _uiState.value.selectedItemId
+                    if (selectedId == null || items.none { it.id == selectedId }) {
+                        selectItem(items.firstOrNull()?.id)
                     }
                 }
             } catch (error: CancellationException) {
@@ -53,31 +61,57 @@ class InventoryLedgerViewModel(
                 _uiState.update { it.copy(isLoading = false, loadFailed = true) }
             }
         }
-        viewModelScope.launch {
-            selectedId.collectLatest { id ->
-                if (id == null) {
-                    _uiState.update { it.copy(selectedItemId = null, stockMicros = 0L, movements = emptyList(), reversedMovementIds = emptySet()) }
-                } else {
-                    try {
-                        combine(
-                            repository.observeStockMicros(id),
-                            repository.observeMovements(id),
-                            repository.observeReversedMovementIds(id)
-                        ) { stock, movements, reversed -> Triple(stock, movements, reversed.toSet()) }
-                            .collect { (stock, movements, reversed) ->
-                                _uiState.update { it.copy(selectedItemId = id, stockMicros = stock, movements = movements, reversedMovementIds = reversed) }
-                            }
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (_: Exception) {
-                        _uiState.update { it.copy(loadFailed = true) }
+    }
+
+    private fun observeSelectedItem(itemId: Long?) {
+        selectedItemObservationJob?.cancel()
+        selectedItemObservationJob = viewModelScope.launch {
+            if (itemId == null) {
+                _uiState.update {
+                    it.copy(
+                        selectedItemId = null,
+                        stockMicros = 0L,
+                        movements = emptyList(),
+                        reversedMovementIds = emptySet()
+                    )
+                }
+                return@launch
+            }
+            try {
+                combine(
+                    repository.observeStockMicros(itemId),
+                    repository.observeMovements(itemId),
+                    repository.observeReversedMovementIds(itemId)
+                ) { stock, movements, reversed ->
+                    Triple(stock, movements, reversed.toSet())
+                }.collect { (stock, movements, reversed) ->
+                    _uiState.update {
+                        it.copy(
+                            selectedItemId = itemId,
+                            stockMicros = stock,
+                            movements = movements,
+                            reversedMovementIds = reversed,
+                            loadFailed = false
+                        )
                     }
                 }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _uiState.update { it.copy(loadFailed = true) }
             }
         }
     }
 
-    fun selectItem(id: Long) { selectedId.value = id }
+    fun retryLoad() {
+        observeItems()
+        observeSelectedItem(_uiState.value.selectedItemId)
+    }
+
+    fun selectItem(id: Long?) {
+        _uiState.update { it.copy(selectedItemId = id) }
+        observeSelectedItem(id)
+    }
 
     fun recordMovement(type: InventoryMovementType, quantityMicros: Long, note: String) {
         val itemId = _uiState.value.selectedItemId ?: return
@@ -87,7 +121,7 @@ class InventoryLedgerViewModel(
             try {
                 val result = repository.recordMovement(
                     InventoryMovementEntity(
-                        id = UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE,
+                        id = newPositiveId(),
                         catalogItemId = itemId,
                         movementType = type.name,
                         quantityMicros = quantityMicros,
@@ -95,11 +129,13 @@ class InventoryLedgerViewModel(
                         note = note.trim()
                     )
                 )
-                _uiState.update { it.copy(isSaving = false, saveResult = result) }
+                _uiState.update { it.copy(saveResult = result) }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                _uiState.update { it.copy(isSaving = false, actionFailed = true) }
+                _uiState.update { it.copy(actionFailed = true) }
+            } finally {
+                _uiState.update { if (it.isSaving) it.copy(isSaving = false) else it }
             }
         }
     }
@@ -111,15 +147,17 @@ class InventoryLedgerViewModel(
             try {
                 val result = repository.reverseMovement(
                     originalMovementId = movementId,
-                    reversalId = UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE,
+                    reversalId = newPositiveId(),
                     occurredAtEpochMillis = System.currentTimeMillis(),
                     note = note
                 )
-                _uiState.update { it.copy(isReversing = false, reverseResult = result) }
+                _uiState.update { it.copy(reverseResult = result) }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                _uiState.update { it.copy(isReversing = false, actionFailed = true) }
+                _uiState.update { it.copy(actionFailed = true) }
+            } finally {
+                _uiState.update { if (it.isReversing) it.copy(isReversing = false) else it }
             }
         }
     }
@@ -127,6 +165,9 @@ class InventoryLedgerViewModel(
     fun consumeFeedback() {
         _uiState.update { it.copy(saveResult = null, reverseResult = null, actionFailed = false) }
     }
+
+    private fun newPositiveId(): Long =
+        (UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE).coerceAtLeast(1L)
 }
 
 class InventoryLedgerViewModelFactory(
