@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.tarazara.app.catalog.CatalogItemEntity
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -112,6 +114,62 @@ class InventoryLedgerViewModelTest {
         assertFalse(viewModel.uiState.value.isSaving)
     }
 
+
+    @Test
+    fun recordMovementExposesDomainFailureResultAndResetsSavingFlag() = runTest(dispatcher) {
+        repository.items.value = listOf(stockItem(7L, "کالای هفتم"))
+        repository.saveResult = InventoryMovementSaveResult.NEGATIVE_STOCK
+        advanceUntilIdle()
+
+        viewModel.recordMovement(InventoryMovementType.ADJUSTMENT_OUT, 1_000_000L, "")
+        advanceUntilIdle()
+
+        assertEquals(InventoryMovementSaveResult.NEGATIVE_STOCK, viewModel.uiState.value.saveResult)
+        assertFalse(viewModel.uiState.value.isSaving)
+        assertFalse(viewModel.uiState.value.actionFailed)
+    }
+
+    @Test
+    fun reverseMovementExceptionSetsFailureAndResetsReversingFlag() = runTest(dispatcher) {
+        repository.throwOnReverse = true
+
+        viewModel.reverseMovement(77L, "برگشت آزمایشی")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.actionFailed)
+        assertFalse(viewModel.uiState.value.isReversing)
+    }
+
+    @Test
+    fun cancellingSaveWhenViewModelIsClearedResetsSavingFlag() = runTest(dispatcher) {
+        repository.items.value = listOf(stockItem(8L, "کالای هشتم"))
+        repository.awaitCancellationOnSave = true
+        advanceUntilIdle()
+
+        viewModel.recordMovement(InventoryMovementType.PURCHASE_IN, 1_000_000L, "")
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isSaving)
+
+        store.clear()
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.isSaving)
+    }
+
+    @Test
+    fun cancellingReversalWhenViewModelIsClearedResetsReversingFlag() = runTest(dispatcher) {
+        repository.awaitCancellationOnReverse = true
+
+        viewModel.reverseMovement(88L, "برگشت آزمایشی")
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isReversing)
+
+        store.clear()
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.isReversing)
+    }
+
     @Test
     fun reverseMovementForwardsOriginalIdAndExposesResult() = runTest(dispatcher) {
         repository.reverseResult = InventoryMovementReverseResult.SAVED
@@ -177,6 +235,9 @@ class InventoryLedgerViewModelTest {
         private val reversedRows = mutableMapOf<Long, MutableStateFlow<List<Long>>>()
         var throwOnObserveItems = false
         var throwOnSave = false
+        var throwOnReverse = false
+        var awaitCancellationOnSave = false
+        var awaitCancellationOnReverse = false
         var saveResult = InventoryMovementSaveResult.SAVED
         var reverseResult = InventoryMovementReverseResult.SAVED
         var savedMovement: InventoryMovementEntity? = null
@@ -198,6 +259,7 @@ class InventoryLedgerViewModelTest {
 
         override suspend fun recordMovement(movement: InventoryMovementEntity): InventoryMovementSaveResult {
             if (throwOnSave) error("save failed")
+            if (awaitCancellationOnSave) awaitCancellation()
             savedMovement = movement
             return saveResult
         }
@@ -208,6 +270,8 @@ class InventoryLedgerViewModelTest {
             occurredAtEpochMillis: Long,
             note: String
         ): InventoryMovementReverseResult {
+            if (throwOnReverse) error("reverse failed")
+            if (awaitCancellationOnReverse) awaitCancellation()
             reversedMovementId = originalMovementId
             reversalId.also { this.reversalId = it }
             reversalTimestamp = occurredAtEpochMillis
