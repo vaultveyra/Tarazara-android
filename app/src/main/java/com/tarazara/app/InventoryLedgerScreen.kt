@@ -75,7 +75,7 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
 
     val selectedType = InventoryMovementType.valueOf(typeName)
 
-    LaunchedEffect(uiState.saveResult, uiState.reverseResult, uiState.actionFailed, uiState.loadFailed) {
+    LaunchedEffect(uiState.saveResult, uiState.reverseResult, uiState.actionFailed) {
         when (uiState.saveResult) {
             InventoryMovementSaveResult.SAVED -> {
                 quantityText = ""
@@ -109,7 +109,7 @@ fun InventoryLedgerScreen(modifier: Modifier = Modifier) {
                 snackbar.showSnackbar(context.getString(R.string.inventory_reversal_failed))
             null -> Unit
         }
-        if (uiState.actionFailed || uiState.loadFailed) {
+        if (uiState.actionFailed) {
             snackbar.showSnackbar(context.getString(R.string.inventory_save_failed))
         }
         if (uiState.saveResult != null || uiState.reverseResult != null || uiState.actionFailed) {
