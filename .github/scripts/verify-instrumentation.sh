@@ -24,8 +24,8 @@ fi
 # Wait until both core services answer consistently before Gradle attempts APK install.
 services_ready="false"
 for attempt in $(seq 1 60); do
-  activity_status="$(adb shell service check activity 2>/dev/null | tr -d '\\r' || true)"
-  package_status="$(adb shell service check package 2>/dev/null | tr -d '\\r' || true)"
+  activity_status="$(adb shell service check activity 2>/dev/null | tr -d '\r' || true)"
+  package_status="$(adb shell service check package 2>/dev/null | tr -d '\r' || true)"
   if grep -q "Service activity: found" <<<"$activity_status" \
     && grep -q "Service package: found" <<<"$package_status" \
     && adb shell am get-current-user >/dev/null 2>&1 \
