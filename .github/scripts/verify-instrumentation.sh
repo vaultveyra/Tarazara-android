@@ -20,8 +20,33 @@ if [[ "$booted" != "1" ]]; then
   exit 1
 fi
 
-adb shell service check activity
-adb shell service check package
+# sys.boot_completed can become 1 before Android framework services are stable.
+# Wait until both core services answer consistently before Gradle attempts APK install.
+services_ready="false"
+for attempt in $(seq 1 60); do
+  activity_status="$(adb shell service check activity 2>/dev/null | tr -d '\\r' || true)"
+  package_status="$(adb shell service check package 2>/dev/null | tr -d '\\r' || true)"
+  if grep -q "Service activity: found" <<<"$activity_status" \
+    && grep -q "Service package: found" <<<"$package_status" \
+    && adb shell am get-current-user >/dev/null 2>&1 \
+    && adb shell pm list packages >/dev/null 2>&1; then
+    services_ready="true"
+    break
+  fi
+  echo "Waiting for Android framework services (attempt $attempt/60)."
+  sleep 5
+done
+
+if [[ "$services_ready" != "true" ]]; then
+  echo "Android framework services did not become ready after boot."
+  echo "Activity service: $activity_status"
+  echo "Package service: $package_status"
+  adb devices -l
+  adb shell getprop || true
+  adb logcat -d -t 1500 || true
+  exit 1
+fi
+
 ./gradlew --no-daemon :app:connectedDebugAndroidTest
 
 result_file="app/build/outputs/androidTest-results/connected/debug/test-result-exit-code.txt"
